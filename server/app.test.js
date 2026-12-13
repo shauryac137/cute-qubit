@@ -320,11 +320,22 @@ describe('Cute Qubit API', () => {
     expect(health.headers['x-content-type-options']).toBe('nosniff');
     expect(health.headers['x-frame-options']).toBe('DENY');
     expect(health.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(health.headers['permissions-policy']).toContain('microphone=(self)');
+    expect(health.headers['cross-origin-resource-policy']).toBe('same-origin');
 
-    await request(app).post('/api/auth/signup')
+    await request(app)
+      .post('/api/auth/signup')
       .set('Origin', 'https://evil.example')
       .send({ name: 'Evil', email: 'evil@example.com', password: 'Password123!' })
       .expect(403);
+
+    await request(app)
+      .post('/api/auth/signup')
+      .set('Sec-Fetch-Site', 'cross-site')
+      .send({ name: 'Evil2', email: 'evil2@example.com', password: 'Password123!' })
+      .expect(403);
+
+    await request(app).post('/api/ai/tutor').send({ question: 'hi' }).expect(401);
   });
 
   it('rejects a deactivated learner whose session was already issued', async () => {
@@ -357,8 +368,38 @@ describe('Cute Qubit API', () => {
         unlockedBadges: ['first-spin', 'first-spin'],
       })
       .expect(200);
-    expect(put.body.progress.completedLessons).toEqual(['a', 'b']);
+    expect(put.body.progress.completedLessons).toEqual([]);
+    expect(put.body.progress.completedQuizzes).toEqual([]);
+    expect(put.body.progress.puzzleStars).toEqual({});
     expect(put.body.progress.unlockedBadges).toEqual(['first-spin']);
-    expect(put.body.progress.xp).toBe(1000);
+    expect(put.body.progress.xp).toBe(0);
+  });
+
+  it('recomputes XP and rejects unenrolled or unquizzed lesson completion', async () => {
+    const learner = request.agent(app);
+    await learner.post('/api/auth/signup')
+      .send({ name: 'Progress Learner', email: 'progress@example.com', password: 'Password123!' })
+      .expect(201);
+
+    const detail = await request(app).get('/api/courses/foundations').expect(200);
+    const lesson = detail.body.modules[0].lessons[0];
+    expect(lesson.id).toBeTruthy();
+
+    const forged = await learner.put('/api/progress')
+      .send({ xp: 999999, completedLessons: [lesson.id], completedQuizzes: [], puzzleStars: {}, unlockedBadges: [] })
+      .expect(200);
+    expect(forged.body.progress.completedLessons).toEqual([]);
+    expect(forged.body.progress.xp).toBe(0);
+
+    await learner.get(`/api/lessons/${lesson.id}/quiz`).expect(403);
+
+    await learner.post('/api/enrollments').send({ courseId: 'foundations' }).expect(201);
+    await completeLesson(learner, lesson.id);
+
+    const valid = await learner.put('/api/progress')
+      .send({ xp: 123456, completedLessons: [lesson.id], completedQuizzes: [], puzzleStars: {}, unlockedBadges: [] })
+      .expect(200);
+    expect(valid.body.progress.completedLessons).toEqual([lesson.id]);
+    expect(valid.body.progress.xp).toBe(lesson.xp);
   });
 });

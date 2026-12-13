@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS user_progress (
   completed_quizzes TEXT NOT NULL DEFAULT '[]',
   puzzle_stars TEXT NOT NULL DEFAULT '{}',
   unlocked_badges TEXT NOT NULL DEFAULT '[]',
+  reduced_motion_override INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL
 );
 
@@ -158,6 +159,7 @@ export function createDb(dbPath = path.join(__dirname, 'data', 'app.db')) {
   addColumn('users', 'verification_token_expires_at', 'verification_token_expires_at TEXT');
   addColumn('users', 'reset_token_hash', 'reset_token_hash TEXT');
   addColumn('users', 'reset_token_expires_at', 'reset_token_expires_at TEXT');
+  addColumn('user_progress', 'reduced_motion_override', 'reduced_motion_override INTEGER NOT NULL DEFAULT 0');
   return db;
 }
 

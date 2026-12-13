@@ -10,7 +10,7 @@ import { getLessonQuiz } from './lessonQuizzes.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CURRICULUM = JSON.parse(fs.readFileSync(path.join(__dirname, 'curriculum.json'), 'utf8'));
 const COOKIE = 'cq_session';
-const SESSION_DAYS = 30;
+const SESSION_DAYS = 7;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LEVEL_RE = /^(beginner|intermediate|advanced)$/;
@@ -30,6 +30,29 @@ const PUZZLE_XP = {
   'pz-anti-bell': 80,
   'pz-swap': 85,
   'pz-ghz': 100,
+};
+
+const BADGE_IDS = new Set([
+  'first-spin',
+  'bloch-pilot',
+  'entangler',
+  'quiz-whiz',
+  'puzzle-master',
+  'noise-buster',
+  'lab-pilot',
+]);
+
+// Scroll-driven concept stories use their own stable IDs rather than lesson IDs.
+const CONCEPT_STORY_IDS = new Set(['superposition', 'entanglement', 'interference', 'measurement']);
+const CONCEPT_STORY_XP = 40;
+
+// XP for non-lesson, non-quiz, non-puzzle milestones. These are fixed and
+// cannot be used to inflate the total arbitrarily.
+const BADGE_XP = {
+  'bloch-pilot': 25,
+  'entangler': 30,
+  'noise-buster': 25,
+  'lab-pilot': 25,
 };
 
 function isRecord(value) {
@@ -84,6 +107,14 @@ function getLessonQuizState(db, userId, lessonId) {
   const attempt = db.prepare('SELECT passed, answers, attempts FROM lesson_quiz_attempts WHERE user_id = ? AND lesson_id = ?')
     .get(userId, lessonId);
   return publicLessonQuiz({ ...quiz, lessonId }, attempt);
+}
+
+function getLessonForUser(db, userId, lessonId) {
+  const lesson = db.prepare('SELECT * FROM lessons WHERE id = ? AND published = 1 AND archived = 0').get(lessonId);
+  if (!lesson) return { lesson: null, enrolled: false };
+  const enrollment = db.prepare("SELECT * FROM enrollments WHERE user_id = ? AND course_id = ? AND status != 'dropped'")
+    .get(userId, lesson.course_id);
+  return { lesson, enrolled: Boolean(enrollment) };
 }
 
 function submitLessonQuiz(db, userId, lessonId, answers) {
@@ -145,7 +176,6 @@ function sendMail(db, to, subject, body) {
   db.prepare('INSERT INTO mail_outbox (to_email, subject, body, created_at) VALUES (?, ?, ?, ?)')
     .run(to, subject, body, isoNow());
   console.log(`[mail] to=${to} subject=${subject}`);
-  if (process.env.MAIL_LOG !== '0') console.log(body);
 }
 
 function passwordResetLink(token) {
@@ -183,6 +213,67 @@ function defaultProgress() {
   };
 }
 
+function stringArray(value) {
+  return Array.isArray(value) ? value.filter((item) => typeof item === 'string' && item.length > 0) : [];
+}
+
+function sanitizePuzzleStarsValue(value) {
+  if (!isRecord(value)) return {};
+  const out = {};
+  for (const [id, stars] of Object.entries(value)) {
+    if (!Object.prototype.hasOwnProperty.call(PUZZLE_XP, id)) continue;
+    const n = Number(stars);
+    if (Number.isFinite(n) && n >= 1 && n <= 3) out[id] = Math.floor(n);
+  }
+  return out;
+}
+
+function validateCompletedLessons(db, userId, ids) {
+  const valid = new Set();
+  for (const id of stringArray(ids)) {
+    if (CONCEPT_STORY_IDS.has(id)) {
+      valid.add(id);
+      continue;
+    }
+    const lesson = db.prepare('SELECT id, course_id FROM lessons WHERE id = ? AND published = 1 AND archived = 0').get(id);
+    if (!lesson) continue;
+    const enrollment = db.prepare("SELECT status FROM enrollments WHERE user_id = ? AND course_id = ? AND status != 'dropped'")
+      .get(userId, lesson.course_id);
+    if (!enrollment) continue;
+    const quiz = getLessonQuizState(db, userId, id);
+    if (quiz && !quiz.passed) continue;
+    valid.add(id);
+  }
+  return [...valid];
+}
+
+function canonicalProgress(db, userId, progress) {
+  const completedLessons = validateCompletedLessons(db, userId, progress?.completedLessons);
+  const completedQuizzes = [...new Set(
+    stringArray(progress?.completedQuizzes).filter((id) => Object.prototype.hasOwnProperty.call(QUIZ_XP, id)),
+  )];
+  const puzzleStars = sanitizePuzzleStarsValue(progress?.puzzleStars);
+  const unlockedBadges = [...new Set(stringArray(progress?.unlockedBadges).filter((id) => BADGE_IDS.has(id)))];
+  const lessonXp = completedLessons.reduce((total, id) => {
+      if (CONCEPT_STORY_IDS.has(id)) return total + CONCEPT_STORY_XP;
+      const row = db.prepare('SELECT xp FROM lessons WHERE id = ?').get(id);
+      return total + (row?.xp ?? 0);
+    }, 0);
+  const quizXp = completedQuizzes.reduce((total, id) => total + (QUIZ_XP[id] ?? 0), 0);
+  const puzzleXp = Object.entries(puzzleStars)
+    .filter(([, stars]) => stars > 0)
+    .reduce((total, [id]) => total + (PUZZLE_XP[id] ?? 0), 0);
+  const bonusXp = unlockedBadges.reduce((total, id) => total + (BADGE_XP[id] ?? 0), 0);
+  return {
+    xp: lessonXp + quizXp + puzzleXp + bonusXp,
+    completedLessons,
+    completedQuizzes,
+    puzzleStars,
+    unlockedBadges,
+    reducedMotionOverride: progress?.reducedMotionOverride === true,
+  };
+}
+
 function getProgress(db, userId) {
   const row = db.prepare('SELECT * FROM user_progress WHERE user_id = ?').get(userId);
   const stats = getStats(db, userId);
@@ -194,30 +285,30 @@ function getProgress(db, userId) {
       return fallback;
     }
   };
-  return {
+  const progress = canonicalProgress(db, userId, {
     xp: Number.isFinite(row.xp) ? row.xp : 0,
-    streakDays: stats.currentStreak,
-    lastVisitDate: stats.lastActiveDate ?? todayIST(),
     completedLessons: parse(row.completed_lessons, []),
     completedQuizzes: parse(row.completed_quizzes, []),
     puzzleStars: parse(row.puzzle_stars, {}),
     unlockedBadges: parse(row.unlocked_badges, []),
-    reducedMotionOverride: false,
-  };
+    reducedMotionOverride: Boolean(row.reduced_motion_override),
+  });
+  return { ...progress, streakDays: stats.currentStreak, lastVisitDate: stats.lastActiveDate ?? todayIST() };
 }
 
 function saveProgress(db, userId, progress) {
   const now = isoNow();
   db.prepare(`
     INSERT INTO user_progress
-      (user_id, xp, completed_lessons, completed_quizzes, puzzle_stars, unlocked_badges, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+      (user_id, xp, completed_lessons, completed_quizzes, puzzle_stars, unlocked_badges, reduced_motion_override, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET
       xp = excluded.xp,
       completed_lessons = excluded.completed_lessons,
       completed_quizzes = excluded.completed_quizzes,
       puzzle_stars = excluded.puzzle_stars,
       unlocked_badges = excluded.unlocked_badges,
+      reduced_motion_override = excluded.reduced_motion_override,
       updated_at = excluded.updated_at
   `).run(
     userId,
@@ -226,6 +317,7 @@ function saveProgress(db, userId, progress) {
     JSON.stringify(progress.completedQuizzes),
     JSON.stringify(progress.puzzleStars),
     JSON.stringify(progress.unlockedBadges),
+    progress.reducedMotionOverride ? 1 : 0,
     now,
   );
 }
@@ -277,19 +369,12 @@ function updateStreak(db, userId) {
 }
 
 function reconcileUserProgress(db, userId) {
+  const row = db.prepare('SELECT xp FROM user_progress WHERE user_id = ?').get(userId);
+  const previousXp = Number(row?.xp) || 0;
   const progress = getProgress(db, userId);
-  const lessonXp = progress.completedLessons.reduce((total, id) => {
-    const row = db.prepare('SELECT xp FROM lessons WHERE id = ?').get(id);
-    return total + (row?.xp ?? 0);
-  }, 0);
-  const quizXp = progress.completedQuizzes.reduce((total, id) => total + (QUIZ_XP[id] ?? 0), 0);
-  const puzzleXp = Object.entries(progress.puzzleStars)
-    .filter(([, stars]) => stars > 0)
-    .reduce((total, [id]) => total + (PUZZLE_XP[id] ?? 0), 0);
-  const xp = lessonXp + quizXp + puzzleXp;
-  const next = { ...progress, xp };
+  const next = { ...progress, xp: progress.xp };
   saveProgress(db, userId, next);
-  return { progress: next, stats: getStats(db, userId), canonicalXp: xp, previousXp: progress.xp };
+  return { progress: next, stats: getStats(db, userId), canonicalXp: progress.xp, previousXp };
 }
 
 function getEnrollments(db, userId) {
@@ -405,10 +490,10 @@ function seedAdmin(db) {
   const existing = db.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").get();
   if (existing) return;
   const email = (process.env.ADMIN_EMAIL || 'admin@cutequbit.local').trim().toLowerCase();
-  const password = process.env.ADMIN_PASSWORD
-    || (process.env.NODE_ENV === 'production'
-      ? crypto.randomBytes(18).toString('base64url')
-      : 'Admin123!');
+  if (process.env.NODE_ENV === 'production' && !process.env.ADMIN_PASSWORD) {
+    throw new Error('ADMIN_PASSWORD must be set when NODE_ENV=production.');
+  }
+  const password = process.env.ADMIN_PASSWORD || 'Admin123!';
   const id = crypto.randomUUID();
   const passwordHash = bcrypt.hashSync(password, 12);
   db.prepare(`
@@ -566,8 +651,12 @@ function buildApp({ db, isProduction = false, seed = true }) {
 
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        res.setHeader('X-Frame-Options', 'DENY');
+        res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
+        res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+        res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+        res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
     if (isProduction) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
@@ -581,13 +670,23 @@ function buildApp({ db, isProduction = false, seed = true }) {
   });
 
   app.use('/api', (req, res, next) => {
-    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
-    const origin = req.headers.origin;
-    if (!origin) return next();
-    const self = `${req.protocol}://${req.headers.host}`;
-    if (origin === self || allowedOrigins.has(origin)) return next();
-    return bad(res, 403, 'Cross-origin request rejected.');
-  });
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Vary', 'Origin');
+      if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+      // Browsers announce the initiator origin for cross-site requests. Rejecting
+      // cross-site/same-site state changes closes CSRF even if an old or custom
+      // client omits Origin. Non-browser clients that send neither are allowed
+      // so server-to-server integrations continue to work.
+      const fetchSite = req.headers['sec-fetch-site'];
+      if (fetchSite === 'cross-site' || fetchSite === 'same-site') {
+        return bad(res, 403, 'Cross-origin request rejected.');
+      }
+      const origin = req.headers.origin;
+      if (!origin) return next();
+      const self = `${req.protocol}://${req.headers.host}`;
+      if (origin === self || allowedOrigins.has(origin)) return next();
+      return bad(res, 403, 'Cross-origin request rejected.');
+    });
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
@@ -631,9 +730,11 @@ function buildApp({ db, isProduction = false, seed = true }) {
   });
 
   app.post('/api/ai/tutor', async (req, res) => {
-    if (!rateLimit(`ai:${req.ip}`, 30, 60 * 1000)) {
-      return bad(res, 429, 'Too many tutor requests. Please wait a moment.');
-    }
+      const auth = requireAuth(db, req, res, () => {});
+      if (res.headersSent) return;
+      if (!rateLimit(`ai:${auth.id}:${req.ip}`, 30, 60 * 1000)) {
+        return bad(res, 429, 'Too many tutor requests. Please wait a moment.');
+      }
     const apiKey = process.env.FEATHERLESS_API_KEY;
     if (!apiKey) {
       return bad(res, 503, 'AI tutor is not configured.');
@@ -705,9 +806,11 @@ function buildApp({ db, isProduction = false, seed = true }) {
   });
 
   app.post('/api/ai/assistant', async (req, res) => {
-    if (!rateLimit(`ai-assistant:${req.ip}`, 30, 60 * 1000)) {
-      return bad(res, 429, 'Too many assistant requests. Please wait a moment.');
-    }
+      const auth = requireAuth(db, req, res, () => {});
+      if (res.headersSent) return;
+      if (!rateLimit(`ai-assistant:${auth.id}:${req.ip}`, 30, 60 * 1000)) {
+        return bad(res, 429, 'Too many assistant requests. Please wait a moment.');
+      }
     const apiKey = process.env.FEATHERLESS_API_KEY;
     if (!apiKey) {
       return bad(res, 503, 'AI assistant is not configured.');
@@ -782,9 +885,11 @@ function buildApp({ db, isProduction = false, seed = true }) {
   });
 
   app.post('/api/ai/tts', async (req, res) => {
-    if (!rateLimit(`tts:${req.ip}`, 30, 60 * 1000)) {
-      return bad(res, 429, 'Too many voice requests. Please wait a moment.');
-    }
+      const auth = requireAuth(db, req, res, () => {});
+      if (res.headersSent) return;
+      if (!rateLimit(`tts:${auth.id}:${req.ip}`, 30, 60 * 1000)) {
+        return bad(res, 429, 'Too many voice requests. Please wait a moment.');
+      }
     const apiKey = process.env.GNANI_API_KEY;
     if (!apiKey) {
       return bad(res, 503, 'Voice synthesis is not configured.');
@@ -825,9 +930,11 @@ function buildApp({ db, isProduction = false, seed = true }) {
   });
 
   app.post('/api/ai/stt', express.raw({ type: ['audio/*', 'application/octet-stream'], limit: '8mb' }), async (req, res) => {
-    if (!rateLimit(`stt:${req.ip}`, 30, 60 * 1000)) {
-      return bad(res, 429, 'Too many speech requests. Please wait a moment.');
-    }
+      const auth = requireAuth(db, req, res, () => {});
+      if (res.headersSent) return;
+      if (!rateLimit(`stt:${auth.id}:${req.ip}`, 30, 60 * 1000)) {
+        return bad(res, 429, 'Too many speech requests. Please wait a moment.');
+      }
     const apiKey = process.env.GNANI_API_KEY;
     if (!apiKey) {
       return bad(res, 503, 'Speech recognition is not configured.');
@@ -888,9 +995,18 @@ function buildApp({ db, isProduction = false, seed = true }) {
   }
 
   function summarize(value) {
-    const text = stripHtml(value).replace(/\s+/g, ' ').trim();
-    return text.length > 340 ? `${text.slice(0, 340).replace(/\s+\S*$/, '')}…` : text;
-  }
+      const text = stripHtml(value).replace(/\s+/g, ' ').trim();
+      return text.length > 340 ? `${text.slice(0, 340).replace(/\s+\S*$/, '')}…` : text;
+    }
+
+    function safeHttpUrl(value) {
+      try {
+        const url = new URL(String(value));
+        return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : '';
+      } catch {
+        return '';
+      }
+    }
 
   app.get('/api/news', async (req, res) => {
     if (newsCache.items.length && Date.now() - newsCache.updatedAt < NEWS_TTL_MS) {
@@ -906,17 +1022,19 @@ function buildApp({ db, isProduction = false, seed = true }) {
         return {
           source: feed.name,
           items: (parsed.items ?? []).slice(0, 6).map((item) => {
-            const rawDate = item.isoDate || item.pubDate || item.date;
-            const date = rawDate ? new Date(rawDate) : null;
-            return {
-              id: String(item.link || item.guid || `${feed.name}-${item.title}`),
-              title: stripHtml(item.title),
-              link: String(item.link || ''),
-              source: feed.name,
-              date: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null,
-              summary: summarize(item.contentSnippet || item.content || item.summary),
-            };
-          }),
+                      const link = safeHttpUrl(item.link || item.guid);
+                      if (!link) return null;
+                      const rawDate = item.isoDate || item.pubDate || item.date;
+                      const date = rawDate ? new Date(rawDate) : null;
+                      return {
+                        id: String(item.guid || link),
+                        title: stripHtml(item.title),
+                        link,
+                        source: feed.name,
+                        date: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null,
+                        summary: summarize(item.contentSnippet || item.content || item.summary),
+                      };
+                    }).filter(Boolean),
         };
       }),
     );
@@ -943,7 +1061,8 @@ function buildApp({ db, isProduction = false, seed = true }) {
   });
 
   app.post('/api/auth/signup', async (req, res) => {
-    if (!rateLimit(`signup:${req.ip}`, 10, 15 * 60 * 1000)) return bad(res, 429, 'Too many signups. Try again later.');
+      if (!rateLimit(`signup:${req.ip}`, 30, 15 * 60 * 1000)) return bad(res, 429, 'Too many signups. Try again later.');
+          if (!rateLimit(`auth-ip:${req.ip}`, 240, 60 * 1000)) return bad(res, 429, 'Too many requests. Try again later.');
     if (typeof req.body?.website === 'string' && req.body.website.trim()) {
       return bad(res, 400, 'Invalid signup submission.');
     }
@@ -1003,9 +1122,12 @@ function buildApp({ db, isProduction = false, seed = true }) {
   });
 
   app.post('/api/auth/login', async (req, res) => {
-    if (!rateLimit(`login:${req.ip}:${String(req.body?.email ?? '').toLowerCase()}`, 10, 15 * 60 * 1000)) {
-      return bad(res, 429, 'Too many sign-in attempts. Try again later.');
-    }
+      if (!rateLimit(`login:${req.ip}:${String(req.body?.email ?? '').toLowerCase()}`, 10, 15 * 60 * 1000)) {
+        return bad(res, 429, 'Too many sign-in attempts. Try again later.');
+      }
+      if (!rateLimit(`login-ip:${req.ip}`, 30, 15 * 60 * 1000)) {
+        return bad(res, 429, 'Too many sign-in attempts. Try again later.');
+      }
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const row = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
@@ -1036,7 +1158,8 @@ function buildApp({ db, isProduction = false, seed = true }) {
   });
 
   app.post('/api/auth/verify-email', (req, res) => {
-    const token = typeof req.body?.token === 'string' ? req.body.token : '';
+      if (!rateLimit(`verify-email:${req.ip}`, 30, 15 * 60 * 1000)) return bad(res, 429, 'Too many attempts. Try again later.');
+      const token = typeof req.body?.token === 'string' ? req.body.token : '';
     if (!token) return bad(res, 400, 'Verification token is required.');
     const row = db.prepare('SELECT * FROM users WHERE verification_token_hash = ?').get(tokenHash(token));
     if (!row || !row.verification_token_expires_at || Date.parse(row.verification_token_expires_at) < Date.now()) {
@@ -1052,7 +1175,8 @@ function buildApp({ db, isProduction = false, seed = true }) {
   });
 
   app.post('/api/auth/resend-verification', (req, res) => {
-    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+      if (!rateLimit(`resend-verification:${req.ip}`, 10, 15 * 60 * 1000)) return bad(res, 429, 'Too many requests. Try again later.');
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const row = email ? db.prepare('SELECT * FROM users WHERE email = ?').get(email) : null;
     if (row && row.is_active) {
       const token = crypto.randomBytes(32).toString('base64url');
@@ -1067,7 +1191,8 @@ function buildApp({ db, isProduction = false, seed = true }) {
   });
 
   app.post('/api/auth/forgot-password', (req, res) => {
-    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+      if (!rateLimit(`forgot-password:${req.ip}`, 10, 15 * 60 * 1000)) return bad(res, 429, 'Too many requests. Try again later.');
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const row = email ? db.prepare('SELECT * FROM users WHERE email = ?').get(email) : null;
     if (row && row.is_active) {
       const token = crypto.randomBytes(32).toString('base64url');
@@ -1084,7 +1209,8 @@ function buildApp({ db, isProduction = false, seed = true }) {
   });
 
   app.post('/api/auth/reset-password', async (req, res) => {
-    const token = typeof req.body?.token === 'string' ? req.body.token : '';
+      if (!rateLimit(`reset-password:${req.ip}`, 20, 15 * 60 * 1000)) return bad(res, 429, 'Too many attempts. Try again later.');
+      const token = typeof req.body?.token === 'string' ? req.body.token : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     if (!token) return bad(res, 400, 'Reset token is required.');
     if (password.length < 8) return bad(res, 400, 'Password must be at least 8 characters.');
@@ -1145,21 +1271,27 @@ function buildApp({ db, isProduction = false, seed = true }) {
   });
 
   app.get('/api/lessons/:id/quiz', (req, res) => {
-  const auth = requireAuth(db, req, res, () => {});
-  if (res.headersSent) return;
-  const quiz = getLessonQuizState(db, auth.id, req.params.id);
-  if (!quiz) return bad(res, 404, 'No lesson quiz for this lesson.');
-  res.json({ quiz });
-});
+      const auth = requireAuth(db, req, res, () => {});
+      if (res.headersSent) return;
+      const { lesson, enrolled } = getLessonForUser(db, auth.id, req.params.id);
+      if (!lesson) return bad(res, 404, 'Lesson not found.');
+      if (!enrolled) return bad(res, 403, 'Enroll in this course to view this lesson.');
+      const quiz = getLessonQuizState(db, auth.id, lesson.id);
+      if (!quiz) return bad(res, 404, 'No lesson quiz for this lesson.');
+      res.json({ quiz });
+    });
 
-app.post('/api/lessons/:id/quiz/attempt', (req, res) => {
-  const auth = requireAuth(db, req, res, () => {});
-  if (res.headersSent) return;
-  if (!getLessonQuiz(req.params.id)) return bad(res, 404, 'No lesson quiz for this lesson.');
-  const result = submitLessonQuiz(db, auth.id, req.params.id, req.body?.answers);
-  if (!result) return bad(res, 404, 'No lesson quiz for this lesson.');
-  res.json(result);
-});
+    app.post('/api/lessons/:id/quiz/attempt', (req, res) => {
+      const auth = requireAuth(db, req, res, () => {});
+      if (res.headersSent) return;
+      const { lesson, enrolled } = getLessonForUser(db, auth.id, req.params.id);
+      if (!lesson) return bad(res, 404, 'Lesson not found.');
+      if (!enrolled) return bad(res, 403, 'Enroll in this course to take this lesson quiz.');
+      if (!getLessonQuiz(lesson.id)) return bad(res, 404, 'No lesson quiz for this lesson.');
+      const result = submitLessonQuiz(db, auth.id, lesson.id, req.body?.answers);
+      if (!result) return bad(res, 404, 'No lesson quiz for this lesson.');
+      res.json(result);
+    });
 
 app.post('/api/enrollments', (req, res) => {
     const auth = requireAuth(db, req, res, () => {});
@@ -1209,21 +1341,27 @@ app.post('/api/enrollments', (req, res) => {
   });
 
   app.put('/api/progress', (req, res) => {
-    const auth = requireAuth(db, req, res, () => {});
-    if (res.headersSent) return;
-    const current = getProgress(db, auth.id);
-    const body = req.body ?? {};
-    const progress = {
-      xp: Number.isFinite(Number(body.xp)) ? Math.max(0, Math.floor(Number(body.xp))) : current.xp,
-      completedLessons: [...new Set(Array.isArray(body.completedLessons) ? body.completedLessons.filter((id) => typeof id === 'string') : [])],
-      completedQuizzes: [...new Set(Array.isArray(body.completedQuizzes) ? body.completedQuizzes.filter((id) => typeof id === 'string') : [])],
-      puzzleStars: isRecord(body.puzzleStars) ? body.puzzleStars : current.puzzleStars,
-      unlockedBadges: [...new Set(Array.isArray(body.unlockedBadges) ? body.unlockedBadges.filter((id) => typeof id === 'string') : [])],
-      reducedMotionOverride: body.reducedMotionOverride === true,
-    };
-    saveProgress(db, auth.id, progress);
-    res.json({ progress, stats: getStats(db, auth.id) });
-  });
+      const auth = requireAuth(db, req, res, () => {});
+      if (res.headersSent) return;
+      const current = getProgress(db, auth.id);
+      const body = req.body ?? {};
+      // Never trust client-supplied XP or completion flags. Recompute the
+      // canonical progress from verified lessons, known quiz/puzzle rewards, and
+      // fixed badge bonuses; unknown IDs are dropped.
+      const next = canonicalProgress(db, auth.id, {
+        ...current,
+        completedLessons: Array.isArray(body.completedLessons) ? body.completedLessons : current.completedLessons,
+        completedQuizzes: Array.isArray(body.completedQuizzes) ? body.completedQuizzes : current.completedQuizzes,
+        puzzleStars: isRecord(body.puzzleStars) ? body.puzzleStars : current.puzzleStars,
+        unlockedBadges: Array.isArray(body.unlockedBadges) ? body.unlockedBadges : current.unlockedBadges,
+        reducedMotionOverride: body.reducedMotionOverride === true,
+      });
+      saveProgress(db, auth.id, next);
+      res.json({
+        progress: { ...next, streakDays: current.streakDays, lastVisitDate: current.lastVisitDate },
+        stats: getStats(db, auth.id),
+      });
+    });
 
   app.post('/api/progress/visit', (req, res) => {
     const auth = requireAuth(db, req, res, () => {});
