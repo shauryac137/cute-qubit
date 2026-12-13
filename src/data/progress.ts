@@ -84,6 +84,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'puzzle-master', name: '3-Star Tactician', desc: 'Earn 3 stars on any circuit puzzle', icon: '🏆' },
   { id: 'noise-buster', name: 'Error Buster', desc: 'Test the Pauli noise simulator', icon: '🛡️' },
   { id: 'lab-pilot', name: 'Lab Pilot', desc: 'Complete a guided lab practice', icon: '🧪' },
+  { id: 'cryo-explorer', name: 'Cryo Explorer', desc: 'Tour all 5 thermal layers of the 3D dilution refrigerator', icon: '❄️' },
 ];
 
 export const STORAGE_KEY = 'cute_qubit_progress_v1';

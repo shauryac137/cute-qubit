@@ -15,6 +15,7 @@ export type PageId =
   | 'admin'
   | 'learn'
   | 'quantum-computer'
+  | 'hardware'
   | 'bloch'
   | 'circuit'
   | 'entanglement'

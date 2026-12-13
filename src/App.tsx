@@ -6,6 +6,7 @@ import {
     Compass,
   Cpu,
   Home,
+  Layers,
   Link2,
   MessageSquare,
     Microscope,
@@ -41,6 +42,7 @@ import { NoiseSimulator } from './components/NoiseSimulator';
 import { NewsView } from './components/NewsView';
 import { ProgressBar } from './components/ProgressBar';
 import { ProgressView } from './components/ProgressView';
+import { QuantumComputerExplorer } from './components/QuantumComputerExplorer';
 import { QuantumComputerView } from './components/QuantumComputerView';
 import { QubiMascot } from './components/QubiMascot';
 import { SettingsView } from './components/SettingsView';
@@ -98,6 +100,7 @@ const PAGE_IDS = [
   'admin',
   'learn',
     'quantum-computer',
+    'hardware',
     'bloch',
   'circuit',
   'entanglement',
@@ -648,6 +651,7 @@ export function App() {
         { id: 'courses', label: t(lang, 'navCourses'), shortLabel: t(lang, 'navCourses'), icon: <GraduationCap size={17} /> },
         { id: 'learn', label: t(lang, 'navLearn'), shortLabel: t(lang, 'navLearn'), icon: <BookOpen size={17} /> },
       { id: 'quantum-computer', label: 'Quantum Computer', shortLabel: 'Inside', icon: <Microscope size={17} /> },
+      { id: 'hardware', label: '3D QPU Cryostat', shortLabel: 'QPU', icon: <Layers size={17} /> },
       { id: 'bloch', label: t(lang, 'navBloch'), shortLabel: t(lang, 'navBlochShort'), icon: <Compass size={17} /> },
       { id: 'circuit', label: t(lang, 'navLab'), shortLabel: t(lang, 'navLabShort'), icon: <Cpu size={17} /> },
       { id: 'entanglement', label: t(lang, 'navEntanglement'), shortLabel: t(lang, 'navEntanglement'), icon: <Link2 size={17} /> },
@@ -1058,6 +1062,14 @@ export function App() {
                                         )}
 
                                         {page === 'quantum-computer' && <QuantumComputerView onNavigate={setPage} />}
+
+                    {page === 'hardware' && (
+                      <QuantumComputerExplorer
+                        completedLessons={progress.completedLessons}
+                        onCompleteLesson={handleCompleteLesson}
+                        onNavigateToNoise={() => setPage('noise')}
+                      />
+                    )}
 
                     {page === 'bloch' && (
                       <div className="space-y-5">
