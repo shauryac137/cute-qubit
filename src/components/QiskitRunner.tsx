@@ -87,22 +87,22 @@ export function QiskitRunner() {
         onChange={(event) => setCode(event.target.value)}
         spellCheck={false}
         aria-label="Qiskit-style code to run"
-        className="min-h-[230px] w-full resize-y rounded-2xl border border-white/10 bg-[#06040C] p-4 font-mono-code text-[11.5px] leading-5 text-emerald-100 outline-none focus:border-violet-300/60"
+        className="qiskit-code-editor min-h-[230px] w-full resize-y rounded-2xl border border-white/10 bg-[#06040C] p-4 font-mono-code text-[11.5px] leading-5 text-emerald-100 outline-none focus:border-violet-300/60"
       />
 
       {error && (
-        <div className="flex items-start gap-2 rounded-2xl border border-rose-400/40 bg-rose-500/10 p-3 text-xs leading-5 text-rose-100">
+        <div className="flex items-start gap-2 rounded-2xl border border-rose-500/40 bg-rose-500/15 p-3 text-xs leading-5 text-rose-900 dark:text-rose-100">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-          <span>{error}</span>
+          <span className="whitespace-pre-wrap">{error}</span>
         </div>
       )}
 
       {result?.ok && result.output && (
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-[11px] font-black text-emerald-300">
-            <CheckCircle2 size={14} /> Simulation result
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-3 py-1 text-[11px] font-black text-emerald-900 dark:text-emerald-200">
+            <CheckCircle2 size={14} className="text-emerald-700 dark:text-emerald-300" /> Simulation result
           </div>
-          <pre className="max-h-[420px] overflow-auto rounded-2xl border border-emerald-300/20 bg-black/30 p-4 font-mono-code text-[11.5px] leading-5 text-emerald-100">
+          <pre className="max-h-[420px] overflow-auto rounded-2xl border border-emerald-400/35 bg-[#0B0816]/95 p-4 font-mono-code text-[11.5px] leading-5 text-emerald-100 shadow-inner">
             {result.output}
           </pre>
         </div>

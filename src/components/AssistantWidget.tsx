@@ -5,11 +5,16 @@ import {
   Cpu,
   Loader2,
   MessageCircle,
+  Mic,
+  MicOff,
   Send,
   Sparkles,
+  Square,
+  Volume2,
   X,
 } from 'lucide-react';
 import { api, type CourseSummary } from '../lib/api';
+import { blobToWav } from '../lib/voice';
 import { GLOSSARY } from '../data/glossary';
 import { QubiMascot } from './QubiMascot';
 import type { CircuitOp } from '../quantum/simulator';
@@ -30,7 +35,10 @@ type PageId =
   | 'news'
   | 'progress'
   | 'glossary'
-  | 'settings';
+  | 'settings'
+  | 'privacy'
+  | 'terms'
+  | 'not-found';
 
 type AssistantMessage = {
   id: string;
@@ -53,7 +61,7 @@ const PAGE_ALIASES: Partial<Record<PageId, string[]>> = {
   home: ['home', 'dashboard', 'start', 'landing'],
   courses: ['courses', 'course catalog', 'shop', 'pricing', 'enroll'],
   learn: ['learn', 'lessons', 'course book', 'reading'],
-  bloch: ['bloch', 'bloch sphere', 'sphere', 'state visualiser', 'state visualizer'],
+  bloch: ['bloch', 'bloch sphere', 'block sphere', 'blog sphere', 'bloke sphere', 'blox', 'bloxfrvr', 'sphere', 'state visualiser', 'state visualizer'],
   circuit: ['circuit', 'circuit lab', 'build', 'quantum circuit', 'canvas'],
   entanglement: ['entanglement', 'bell', 'bell state', 'link'],
   algorithms: ['algorithms', 'algorithm', 'grover', 'shor', 'deutsch', 'quantum algorithm'],
@@ -162,9 +170,40 @@ export function AssistantWidget({
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [loadingAudioId, setLoadingAudioId] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const panelId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const playbackCtxRef = useRef<AudioContext | null>(null);
+  const playbackSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const ttsCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+
+  const stopAudio = () => {
+    if (playbackSourceRef.current) {
+      try { playbackSourceRef.current.stop(); } catch { /* already stopped */ }
+      playbackSourceRef.current = null;
+    }
+    if (playbackCtxRef.current) {
+      void playbackCtxRef.current.close().catch(() => {});
+      playbackCtxRef.current = null;
+    }
+    setSpeakingId(null);
+    setLoadingAudioId(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      stopAudio();
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+        recorderRef.current.stop();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -265,6 +304,90 @@ export function AssistantWidget({
     void send(input);
   };
 
+  const speakMessage = async (id: string, text: string) => {
+    setError('');
+    if (speakingId === id || loadingAudioId === id) {
+      stopAudio();
+      return;
+    }
+    stopAudio();
+    setLoadingAudioId(id);
+    const ctx = new AudioContext();
+    playbackCtxRef.current = ctx;
+    if (ctx.state === 'suspended') {
+      await ctx.resume().catch(() => {});
+    }
+    try {
+      let arrayBuffer = ttsCacheRef.current.get(text);
+      if (!arrayBuffer) {
+        const blob = await api.tutorSpeak(text);
+        if (playbackCtxRef.current !== ctx) return;
+        arrayBuffer = await blob.arrayBuffer();
+        ttsCacheRef.current.set(text, arrayBuffer);
+      }
+      const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+      if (playbackCtxRef.current !== ctx) return;
+      const source = ctx.createBufferSource();
+      source.buffer = decoded;
+      source.connect(ctx.destination);
+      playbackSourceRef.current = source;
+      setLoadingAudioId(null);
+      setSpeakingId(id);
+      source.onended = () => {
+        if (playbackCtxRef.current === ctx) stopAudio();
+      };
+      source.start(0);
+    } catch (err) {
+      stopAudio();
+      setError(err instanceof Error ? err.message : 'Could not play voice.');
+    }
+  };
+
+  const toggleRecording = async () => {
+    setError('');
+    if (recording && recorderRef.current) {
+      recorderRef.current.stop();
+      setRecording(false);
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setError('Microphone recording is not supported in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        if (blob.size === 0) return;
+        setTranscribing(true);
+        try {
+          const wavBlob = await blobToWav(blob);
+          const { transcript } = await api.tutorTranscribe(wavBlob);
+          if (transcript) {
+            void send(transcript);
+          } else {
+            setError('No speech detected. Try again.');
+          }
+        } catch (err) {
+          setError(err instanceof Error ? err.message : 'Speech recognition failed.');
+        } finally {
+          setTranscribing(false);
+        }
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch {
+      setError('Microphone permission denied.');
+    }
+  };
+
   return (
     <>
       <button
@@ -357,9 +480,22 @@ export function AssistantWidget({
                   }`}
                 >
                   <p className="whitespace-pre-wrap break-words">{message.text}</p>
-                  <div className={`mt-1 flex items-center gap-1 text-[9px] ${message.role === 'user' ? 'text-violet-100/70' : 'text-slate-400'}`}>
-                    {message.role === 'qubi' && <Sparkles size={10} />}
-                    {new Date(message.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  <div className={`mt-1 flex items-center justify-between gap-2 text-[9px] ${message.role === 'user' ? 'text-violet-100/70' : 'text-slate-400'}`}>
+                    <span className="inline-flex items-center gap-1">
+                      {message.role === 'qubi' && <Sparkles size={10} />}
+                      {new Date(message.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                    {message.role === 'qubi' && (
+                      <button
+                        type="button"
+                        onClick={() => void speakMessage(message.id, message.text)}
+                        aria-label={speakingId === message.id || loadingAudioId === message.id ? 'Stop speaking' : 'Listen to Qubi'}
+                        className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[9.5px] font-bold text-slate-200 transition hover:border-violet-300/40 hover:bg-violet-400/15"
+                      >
+                        {speakingId === message.id ? <Square size={9} /> : <Volume2 size={10} />}
+                        {loadingAudioId === message.id ? 'Loading…' : speakingId === message.id ? 'Stop' : 'Listen'}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -395,9 +531,23 @@ export function AssistantWidget({
                     void send(input);
                   }
                 }}
-                placeholder="Ask, or say “take me to Bloch”"
+                placeholder={recording ? 'Listening… click Stop when done' : transcribing ? 'Transcribing…' : 'Ask, or say “take me to Bloch”'}
                 className="max-h-24 min-h-[38px] flex-1 resize-none bg-transparent px-2 py-1.5 text-[12.5px] leading-relaxed text-slate-100 placeholder:text-slate-400 focus:outline-none"
               />
+              <button
+                type="button"
+                onClick={() => void toggleRecording()}
+                disabled={sending || transcribing}
+                aria-label={recording ? 'Stop voice recording' : 'Speak to Qubi'}
+                title={recording ? 'Stop recording & send' : 'Speak command or question'}
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                  recording
+                    ? 'bg-rose-500 text-white hover:bg-rose-400'
+                    : 'border border-white/15 bg-white/5 text-slate-200 hover:border-violet-300/40 hover:bg-violet-400/15'
+                }`}
+              >
+                {transcribing ? <Loader2 size={16} className="animate-spin" /> : recording ? <MicOff size={16} /> : <Mic size={16} />}
+              </button>
               <button
                 type="submit"
                 disabled={!input.trim() || sending}

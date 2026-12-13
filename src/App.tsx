@@ -1,4 +1,4 @@
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { motion, MotionConfig } from 'framer-motion';
 import {
   Award,
@@ -29,6 +29,7 @@ import { AssistantWidget } from './components/AssistantWidget';
 import { BlochSphere } from './components/BlochSphere';
 import { ChallengesView } from './components/ChallengesView';
 import { CodeLabView } from './components/CodeLabView';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { CourseBookView } from './components/CourseBookView';
 import { CircuitCanvas } from './components/CircuitCanvas';
 import { CoursesView } from './components/CoursesView';
@@ -43,9 +44,10 @@ import { ProbabilityChart } from './components/ProbabilityChart';
 import { ProgressBar } from './components/ProgressBar';
 import { ProgressView } from './components/ProgressView';
 import { QubiMascot } from './components/QubiMascot';
-import { ScrollLessons } from './components/ScrollLessons';
 import { SettingsView } from './components/SettingsView';
 import { SectionDetails } from './components/SectionDetails';
+import { SiteFooter } from './components/SiteFooter';
+import { SitePolicyPage } from './components/SitePolicyPages';
 import { t } from './data/i18n';
 import { api, type CourseSummary, type Enrollment, type LessonCompleteResponse, type MeResponse, type User } from './lib/api';
 import {
@@ -60,6 +62,10 @@ import {
   stepThroughCircuit,
   type CircuitOp,
 } from './quantum/simulator';
+
+const ScrollLessons = lazy(() =>
+  import('./components/ScrollLessons').then((module) => ({ default: module.ScrollLessons })),
+);
 
 const LAB_PRESETS: Record<string, { label: string; qubits: number; ops: CircuitOp[] }> = {
   bell: {
@@ -107,7 +113,114 @@ const PAGE_IDS = [
     'progress',
   'glossary',
   'settings',
+  'privacy',
+  'terms',
+  'not-found',
 ] as const satisfies readonly PageId[];
+
+const CLEAN_ROUTE_PATHS: Partial<Record<PageId, string>> = {
+  privacy: '/privacy-policy',
+  terms: '/terms-and-conditions',
+  'not-found': '/404',
+};
+
+const PAGE_SEO: Partial<Record<PageId, { title: string; description: string; path: string }>> = {
+  home: {
+    title: 'Cute Qubit — Quantum computing, made friendly.',
+    description: 'Learn quantum computing by building qubits, circuits, and entangled states in a free, interactive browser playground.',
+    path: '/',
+  },
+  courses: {
+    title: 'Quantum Courses | Cute Qubit',
+    description: 'Explore beginner-to-advanced quantum computing courses, interactive lessons, quizzes, and hands-on circuit labs.',
+    path: '/',
+  },
+  learn: {
+    title: 'Interactive Quantum Lessons | Cute Qubit',
+    description: 'Learn superposition, entanglement, interference, and measurement through interactive quantum lessons.',
+    path: '/',
+  },
+  bloch: {
+    title: 'Bloch Sphere Explorer | Cute Qubit',
+    description: 'Explore qubit states, rotations, and quantum gates with an interactive 3D Bloch sphere.',
+    path: '/',
+  },
+  circuit: {
+    title: 'Quantum Circuit Lab | Cute Qubit',
+    description: 'Build and simulate quantum circuits with gates, measurements, and step-by-step circuit execution.',
+    path: '/',
+  },
+  entanglement: {
+    title: 'Quantum Entanglement Playground | Cute Qubit',
+    description: 'Experiment with Bell pairs, measurements, and correlations in an interactive quantum entanglement lab.',
+    path: '/',
+  },
+  algorithms: {
+    title: 'Quantum Algorithms | Cute Qubit',
+    description: 'Explore Grover search, Deutsch-Jozsa, Shor factoring, and other quantum algorithms through interactive demos.',
+    path: '/',
+  },
+  codelab: {
+    title: 'Qiskit Code Lab | Cute Qubit',
+    description: 'Edit and run Qiskit-style quantum circuits in your browser with a local simulator.',
+    path: '/',
+  },
+  challenges: {
+    title: 'Quantum Challenges | Cute Qubit',
+    description: 'Practice quantum computing with guided quizzes and interactive circuit puzzles.',
+    path: '/',
+  },
+  noise: {
+    title: 'Quantum Noise and Error Correction | Cute Qubit',
+    description: 'See how quantum noise affects circuits and explore a simple quantum error-correction code.',
+    path: '/',
+  },
+  glossary: {
+    title: 'Quantum Glossary and Tutor | Cute Qubit',
+    description: 'Look up quantum computing terms and ask Qubi for explanations about quantum circuits and concepts.',
+    path: '/',
+  },
+  auth: {
+    title: 'Sign In or Create an Account | Cute Qubit',
+    description: 'Sign in or create a Cute Qubit account to save quantum lessons, course progress, and achievements.',
+    path: '/',
+  },
+  admin: {
+    title: 'Site Administration | Cute Qubit',
+    description: 'Manage Cute Qubit courses, lessons, users, and site settings.',
+    path: '/',
+  },
+  news: {
+    title: 'Quantum News | Cute Qubit',
+    description: 'Browse selected quantum computing news and research updates in Cute Qubit.',
+    path: '/',
+  },
+  progress: {
+    title: 'Learning Progress | Cute Qubit',
+    description: 'Review quantum course progress, completed lessons, points, and learning streaks.',
+    path: '/',
+  },
+  settings: {
+    title: 'Settings | Cute Qubit',
+    description: 'Adjust Cute Qubit display, motion, and language preferences.',
+    path: '/',
+  },
+  privacy: {
+    title: 'Privacy Policy | Cute Qubit',
+    description: 'Read how the Cute Qubit learning prototype handles account data, learning progress, browser storage, and optional analytics.',
+    path: '/privacy-policy',
+  },
+  terms: {
+    title: 'Terms and Conditions | Cute Qubit',
+    description: 'Review the draft terms for using Cute Qubit, an educational quantum computing hackathon prototype.',
+    path: '/terms-and-conditions',
+  },
+  'not-found': {
+    title: 'Page Not Found | Cute Qubit',
+    description: 'The page you requested could not be found. Return to Cute Qubit to continue learning quantum computing.',
+    path: '/404',
+  },
+};
 
 const THEME_KEY = 'cute_qubit_theme';
 const LAB_KEY = 'cute_qubit_lab_v1';
@@ -158,10 +271,16 @@ function isValidCircuitOp(op: unknown, numQubits: number): op is CircuitOp {
 
 function readHashRoute(): { inLanding: boolean; page: PageId } {
   const raw = window.location.hash.replace(/^#\/?/, '').replace(/\/+$/, '');
-  const page = raw.split('?')[0] as PageId;
-  if (!raw || raw === '/' || !PAGE_IDS.includes(page)) {
-    return { inLanding: true, page: 'home' };
+  if (!raw || raw === '/') {
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (path === '/' || path === '/index.html') return { inLanding: true, page: 'home' };
+    if (path === '/privacy-policy') return { inLanding: false, page: 'privacy' };
+    if (path === '/terms-and-conditions') return { inLanding: false, page: 'terms' };
+    if (path === '/404') return { inLanding: false, page: 'not-found' };
+    return { inLanding: false, page: 'not-found' };
   }
+  const page = raw.split('?')[0] as PageId;
+  if (!PAGE_IDS.includes(page)) return { inLanding: false, page: 'not-found' };
   return { inLanding: false, page };
 }
 
@@ -344,6 +463,10 @@ export function App() {
     // Sync theme attribute to <html>
     useEffect(() => {
       document.documentElement.setAttribute('data-theme', theme);
+      document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
+        'content',
+        theme === 'dark' ? '#090a0f' : '#dff5ef',
+      );
     }, [theme]);
 
     // Persist theme; the UI is always English.
@@ -383,7 +506,8 @@ export function App() {
         syncingFromHistory.current = false;
         return;
       }
-      window.history.pushState(null, '', inLanding ? '#/' : `#/${page}`);
+      const destination = inLanding ? '/#/' : CLEAN_ROUTE_PATHS[page] ?? `/#/${page}`;
+      window.history.pushState(null, '', destination);
     }, [inLanding, page]);
 
     // Back/Forward and manual hash edits restore the matching page.
@@ -544,7 +668,31 @@ export function App() {
             : []),
         ];
 
-    const pageTitle = navItems.find((item) => item.id === page)?.label ?? t(lang, 'brandName');
+    const pageTitle = page === 'privacy'
+      ? 'Privacy Policy'
+      : page === 'terms'
+        ? 'Terms and Conditions'
+        : page === 'not-found'
+          ? 'Page not found'
+          : navItems.find((item) => item.id === page)?.label ?? t(lang, 'brandName');
+
+    useEffect(() => {
+      const seo = inLanding
+        ? PAGE_SEO.home!
+        : PAGE_SEO[page] ?? {
+            title: `${pageTitle} | Cute Qubit`,
+            description: 'Explore quantum computing through interactive lessons, simulations, and hands-on labs with Cute Qubit.',
+            path: '/',
+          };
+      document.title = seo.title;
+      document.querySelector<HTMLMetaElement>('meta[name="description"]')?.setAttribute('content', seo.description);
+      document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.setAttribute('content', seo.title);
+      document.querySelector<HTMLMetaElement>('meta[property="og:description"]')?.setAttribute('content', seo.description);
+      document.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.setAttribute('content', `${window.location.origin}${seo.path}`);
+      document.querySelector<HTMLMetaElement>('meta[name="twitter:title"]')?.setAttribute('content', seo.title);
+      document.querySelector<HTMLMetaElement>('meta[name="twitter:description"]')?.setAttribute('content', seo.description);
+      document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.setAttribute('href', `${window.location.origin}${seo.path}`);
+    }, [inLanding, page, pageTitle]);
 
     const handleSearchSubmit = (e: React.FormEvent) => {
       e.preventDefault();
@@ -694,7 +842,11 @@ export function App() {
                           token={authToken}
                           tokenMode={authTokenMode}
                         />
+                        <div className="mx-auto w-full max-w-5xl px-5 pb-6">
+                          <SiteFooter />
+                        </div>
                         {assistantElement}
+                        <CookieConsentBanner />
                       </>
                     </ErrorBoundary>
                   );
@@ -721,25 +873,19 @@ export function App() {
                                     setInLanding(false);
                                     setPage('courses');
                                   }}
-                                  onOpenBloch={() => {
-                                    setInLanding(false);
-                                    setPage('bloch');
-                                  }}
-                                  onCourses={() => {
-                                    setInLanding(false);
-                                    setPage('courses');
-                                  }}
                                   onSignIn={() => {
                                     setInLanding(false);
                                     setPage('auth');
                                   }}
                                 />
                         {assistantElement}
+                        <CookieConsentBanner />
                       </>
                     ) : (
-          <div className="min-h-screen flex flex-col md:flex-row pb-20 md:pb-0">
+          <div className="min-h-screen md:p-4 lg:p-6 pb-20 md:pb-6">
+          <div className="app-glass-slab min-h-screen md:min-h-[calc(100vh-3rem)] max-w-[1440px] mx-auto md:rounded-[30px] overflow-x-clip flex flex-col md:flex-row">
             {/* Desktop Left Sidebar */}
-            <aside className="hidden md:flex md:w-64 lg:w-72 shrink-0 flex-col justify-between p-4 border-r border-[var(--sage-border)] bg-[var(--sage-card)] sticky top-0 h-screen overflow-y-auto">
+            <aside className="hidden md:flex md:w-64 lg:w-72 shrink-0 flex-col justify-between p-4 border-r border-[var(--sage-border)] bg-white/35 dark:bg-white/[0.04] sticky top-0 md:max-h-[calc(100vh-3rem)] overflow-y-auto">
               <div className="space-y-5">
                 {/* Brand */}
                 <button
@@ -868,7 +1014,7 @@ export function App() {
                                   animate={{ opacity: 1, y: 0 }}
                                   transition={{ duration: 0.18 }}
                                 >
-                                      <h1 className="sr-only">{pageTitle}</h1>
+                                      {!['privacy', 'terms', 'not-found'].includes(page) && <h1 className="sr-only">{pageTitle}</h1>}
                                                                             {courseBookCourseId ? (
                                                                                                                                                           <CourseBookView
                                                                                                                                                             courseId={courseBookCourseId}
@@ -918,10 +1064,12 @@ export function App() {
                                                                                                 )}
 
                     {page === 'learn' && (
-                      <ScrollLessons
-                        completedLessons={progress.completedLessons}
-                        onCompleteLesson={handleCompleteLesson}
-                      />
+                      <Suspense fallback={<div role="status" className="sage-card p-6 text-sm text-[var(--sage-muted)]">Loading interactive lesson…</div>}>
+                        <ScrollLessons
+                          completedLessons={progress.completedLessons}
+                          onCompleteLesson={handleCompleteLesson}
+                        />
+                      </Suspense>
                     )}
 
                     {page === 'bloch' && (
@@ -1088,14 +1236,20 @@ export function App() {
                                                 onResetProgress={resetLocalProgress}
                       />
                     )}
+
+                                    {page === 'privacy' && <SitePolicyPage page="privacy" />}
+                                    {page === 'terms' && <SitePolicyPage page="terms" />}
+                                    {page === 'not-found' && <SitePolicyPage page="not-found" />}
                   </motion.div>
+                                  <SiteFooter />
                                 </main>
-                                            {assistantElement}
                                             </div>
+                      </div>
+                      {assistantElement}
 
                                             {/* Mobile Bottom Tab Bar */}
             <nav
-              className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--sage-card)] border-t border-[var(--sage-border)] flex justify-around py-2 px-1 overflow-x-auto"
+              className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--sage-card)] backdrop-blur-xl border-t border-[var(--sage-border)] flex justify-around py-2 px-1 overflow-x-auto"
               aria-label="Mobile bottom navigation"
             >
               {navItems.map((item) => (
@@ -1114,6 +1268,7 @@ export function App() {
                 </button>
               ))}
             </nav>
+            <CookieConsentBanner />
                       </div>
                     )}
                   </div>

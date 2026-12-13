@@ -192,8 +192,8 @@ export const api = {
   me: () => apiFetch<MeResponse>('/auth/me'),
   login: (email: string, password: string) =>
     apiFetch<MeResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
-  signup: (name: string, email: string, password: string) =>
-    apiFetch<MeResponse>('/auth/signup', { method: 'POST', body: JSON.stringify({ name, email, password }) }),
+  signup: (name: string, email: string, password: string, website = '') =>
+    apiFetch<MeResponse>('/auth/signup', { method: 'POST', body: JSON.stringify({ name, email, password, website }) }),
   forgotPassword: (email: string) =>
     apiFetch<{ ok: true; devResetUrl?: string }>('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
   resetPassword: (token: string, password: string) =>

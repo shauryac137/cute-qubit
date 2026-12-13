@@ -51,6 +51,11 @@ describe('Cute Qubit API', () => {
       .send({ name: 'A', email: 'weak@example.com', password: 'short' })
       .expect(400);
 
+    await request(app).post('/api/auth/signup')
+      .set('X-Forwarded-For', '203.0.113.42')
+      .send({ name: 'Spam Bot', email: 'spam@example.com', password: 'Password123!', website: 'https://spam.example' })
+      .expect(400);
+
     const signup = await agent.post('/api/auth/signup')
       .send({ name: 'Learner One', email: 'learner@example.com', password: 'Password123!' })
       .expect(201);

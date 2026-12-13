@@ -23,8 +23,12 @@ type ParsedOperand =
   | { kind: 'register'; register: Register; all: true };
 
 const GATE_METHODS = new Set([
-  'h', 'x', 'y', 'z', 's', 't',
-  'rx', 'ry', 'rz', 'cx', 'cnot', 'cz', 'swap',
+  'h', 'x', 'y', 'z', 's', 't', 'sdg', 'tdg', 'i', 'id',
+  'rx', 'ry', 'rz', 'p', 'u1', 'cx', 'cnot', 'cz', 'swap',
+]);
+
+const IGNORED_CALLS = new Set([
+  'draw', 'print', 'plot_histogram', 'display', 'show',
 ]);
 
 function stripComments(line: string): string {
@@ -72,8 +76,11 @@ function splitArguments(raw: string): string[] {
 }
 
 function evaluateAngle(expression: string): number {
-  let text = expression.replace(/\bmath\.pi\b/g, 'Math.PI').replace(/\bpi\b/g, 'Math.PI');
-  text = text.replace(/\bsqrt\b/g, 'Math.sqrt');
+  let text = expression
+    .replace(/\b(?:np|numpy|math)\.pi\b/g, 'Math.PI')
+    .replace(/\bpi\b/g, 'Math.PI')
+    .replace(/\b(?:np|numpy|math)\.sqrt\b/g, 'Math.sqrt')
+    .replace(/\bsqrt\b/g, 'Math.sqrt');
   if (!/^[0-9Math.PI.+\-*/()\s]+$/.test(text)) {
     throw new Error(`Unsupported angle expression: ${expression}`);
   }
@@ -85,23 +92,29 @@ function evaluateAngle(expression: string): number {
   return value;
 }
 
-function parseRegisterDeclaration(line: string): Register | null {
-  const quantum = line.match(/QuantumRegister\s*\(\s*(\d+)\s*(?:,\s*['"]([^'"]*)['"])?\s*\)/);
+function parseRegisterDeclaration(line: string): { varName: string; register: Register } | null {
+  const quantum = line.match(/^([A-Za-z_]\w*)\s*=\s*QuantumRegister\s*\(\s*(\d+)\s*(?:,\s*['"]([^'"]*)['"])?\s*\)/);
   if (quantum) {
     return {
-      name: quantum[2] || `q${quantum[1]}`,
-      type: 'quantum',
-      size: Number(quantum[1]),
-      offset: 0,
+      varName: quantum[1],
+      register: {
+        name: quantum[3] || quantum[1],
+        type: 'quantum',
+        size: Number(quantum[2]),
+        offset: 0,
+      },
     };
   }
-  const classical = line.match(/ClassicalRegister\s*\(\s*(\d+)\s*(?:,\s*['"]([^'"]*)['"])?\s*\)/);
+  const classical = line.match(/^([A-Za-z_]\w*)\s*=\s*ClassicalRegister\s*\(\s*(\d+)\s*(?:,\s*['"]([^'"]*)['"])?\s*\)/);
   if (classical) {
     return {
-      name: classical[2] || `c${classical[1]}`,
-      type: 'classical',
-      size: Number(classical[1]),
-      offset: 0,
+      varName: classical[1],
+      register: {
+        name: classical[3] || classical[1],
+        type: 'classical',
+        size: Number(classical[2]),
+        offset: 0,
+      },
     };
   }
   return null;
@@ -146,32 +159,41 @@ function operandGlobal(
   classicalRegisters: Map<string, Register>,
   quantumOffsets: Map<string, number>,
   classicalOffsets: Map<string, number>,
-): ParsedOperand {
-  const indexed = raw.match(/^([A-Za-z_]\w*)\[(\d+)\]$/);
+  defaultKind: 'qubit' | 'clbit' = 'qubit',
+): ParsedOperand[] {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+    const inner = splitArguments(trimmed.slice(1, -1));
+    return inner.flatMap((item) =>
+      operandGlobal(item, quantumRegisters, classicalRegisters, quantumOffsets, classicalOffsets, defaultKind),
+    );
+  }
+
+  const indexed = trimmed.match(/^([A-Za-z_]\w*)\[(\d+)\]$/);
   if (indexed) {
     const name = indexed[1];
     const index = Number(indexed[2]);
     const quantum = quantumRegisters.get(name);
     if (quantum) {
       if (index < 0 || index >= quantum.size) throw new Error(`Qubit index ${index} is out of range for ${name}.`);
-      return { kind: 'qubit', global: (quantumOffsets.get(name) ?? quantum.offset) + index };
+      return [{ kind: 'qubit', global: (quantumOffsets.get(name) ?? quantum.offset) + index }];
     }
     const classical = classicalRegisters.get(name);
     if (classical) {
       if (index < 0 || index >= classical.size) throw new Error(`Classical bit index ${index} is out of range for ${name}.`);
-      return { kind: 'clbit', global: (classicalOffsets.get(name) ?? classical.offset) + index };
+      return [{ kind: 'clbit', global: (classicalOffsets.get(name) ?? classical.offset) + index }];
     }
-    throw new Error(`Unknown register or qubit: ${raw}`);
+    throw new Error(`Unknown register or qubit: ${trimmed}`);
   }
 
-  if (/^\d+$/.test(raw)) return { kind: 'qubit', global: Number(raw) };
+  if (/^\d+$/.test(trimmed)) return [{ kind: defaultKind, global: Number(trimmed) }];
 
-  const register = quantumRegisters.get(raw) ?? classicalRegisters.get(raw);
+  const register = quantumRegisters.get(trimmed) ?? classicalRegisters.get(trimmed);
   if (register) {
-    return { kind: 'register', register, all: true };
+    return [{ kind: 'register', register, all: true }];
   }
 
-  throw new Error(`Unknown qubit or register: ${raw}`);
+  throw new Error(`Unknown qubit or register: ${trimmed}`);
 }
 
 function operandsForGate(
@@ -180,8 +202,11 @@ function operandsForGate(
   classicalRegisters: Map<string, Register>,
   quantumOffsets: Map<string, number>,
   classicalOffsets: Map<string, number>,
+  defaultKind: 'qubit' | 'clbit' = 'qubit',
 ): ParsedOperand[] {
-  return args.map((arg) => operandGlobal(arg, quantumRegisters, classicalRegisters, quantumOffsets, classicalOffsets));
+  return args.flatMap((arg) =>
+    operandGlobal(arg, quantumRegisters, classicalRegisters, quantumOffsets, classicalOffsets, defaultKind),
+  );
 }
 
 function registerGlobals(operands: ParsedOperand[], kind: 'qubit' | 'clbit'): number[] {
@@ -211,18 +236,22 @@ export function runQiskitCode(code: string): QiskitRunResult {
   const measurements: { qubit: number; clbit: number }[] = [];
   const linesWithErrors: string[] = [];
 
-  const addRegister = (register: Register) => {
+  const addRegister = (varName: string, register: Register) => {
     if (register.type === 'quantum') {
       register.offset = numQubits;
+      quantumOffsets.set(varName, register.offset);
       quantumOffsets.set(register.name, register.offset);
       numQubits += register.size;
+      quantumRegisters.set(varName, register);
+      quantumRegisters.set(register.name, register);
     } else {
       register.offset = numClbits;
+      classicalOffsets.set(varName, register.offset);
       classicalOffsets.set(register.name, register.offset);
       numClbits += register.size;
+      classicalRegisters.set(varName, register);
+      classicalRegisters.set(register.name, register);
     }
-    if (register.type === 'quantum') quantumRegisters.set(register.name, register);
-    else classicalRegisters.set(register.name, register);
   };
 
   for (let index = 0; index < lines.length; index++) {
@@ -233,14 +262,17 @@ export function runQiskitCode(code: string): QiskitRunResult {
     try {
       if (/^\s*(from|import)\s+/.test(raw)) continue;
 
-      const register = parseRegisterDeclaration(raw);
-      if (register) {
-        addRegister(register);
+      const regDecl = parseRegisterDeclaration(raw);
+      if (regDecl) {
+        addRegister(regDecl.varName, regDecl.register);
         continue;
       }
 
       const circuitMatch = raw.match(/(\w+)\s*=\s*QuantumCircuit\s*\((.*)\)\s*$/);
       if (circuitMatch) {
+        if (sawCircuit) {
+          throw new Error(`Only one circuit variable (${circuitVariable}) is supported by the browser runner.`);
+        }
         circuitVariable = circuitMatch[1];
         sawCircuit = true;
         const declaration = parseCircuitDeclaration(raw, quantumRegisters, classicalRegisters);
@@ -263,9 +295,7 @@ export function runQiskitCode(code: string): QiskitRunResult {
       }
 
       if (!raw.startsWith(`${circuitVariable}.`)) {
-        if (/^\w+\s*=/.test(raw)) {
-          throw new Error(`Only one circuit variable (${circuitVariable}) is supported by the browser runner.`);
-        }
+        // Ignore common Qiskit boilerplate (backend = Aer..., job = ..., result = ..., counts = ..., print(...), plot_histogram(...))
         continue;
       }
 
@@ -274,22 +304,23 @@ export function runQiskitCode(code: string): QiskitRunResult {
         if (raw.includes('draw(') || raw.includes('print(')) continue;
         throw new Error(`Unsupported line: ${raw}`);
       }
-      const method = methodMatch[2];
+      const method = methodMatch[2].toLowerCase();
       const args = splitArguments(methodMatch[3]);
 
-      if (method === 'barrier' || method === 'delay') continue;
+      if (IGNORED_CALLS.has(method) || method === 'barrier' || method === 'delay' || method === 'i' || method === 'id') continue;
       if (method === 'measure_all') {
         if (!sawCircuit) throw new Error('Call measure_all after creating a circuit.');
+        if (numClbits < numQubits) numClbits = numQubits;
         for (let qubit = 0; qubit < numQubits; qubit++) {
-          if (qubit < numClbits) measurements.push({ qubit, clbit: qubit });
+          measurements.push({ qubit, clbit: qubit });
         }
         continue;
       }
 
       if (method === 'measure') {
         if (args.length !== 2) throw new Error('measure needs a qubit and a classical bit.');
-        const qOperands = operandsForGate(args.slice(0, 1), quantumRegisters, classicalRegisters, quantumOffsets, classicalOffsets);
-        const cOperands = operandsForGate(args.slice(1, 2), quantumRegisters, classicalRegisters, quantumOffsets, classicalOffsets);
+        const qOperands = operandsForGate(args.slice(0, 1), quantumRegisters, classicalRegisters, quantumOffsets, classicalOffsets, 'qubit');
+        const cOperands = operandsForGate(args.slice(1, 2), quantumRegisters, classicalRegisters, quantumOffsets, classicalOffsets, 'clbit');
         const qubits = registerGlobals(qOperands, 'qubit');
         const clbits = registerGlobals(cOperands, 'clbit');
         if (qubits.length !== clbits.length) {
@@ -311,7 +342,7 @@ export function runQiskitCode(code: string): QiskitRunResult {
 
       if (method === 'cx' || method === 'cnot' || method === 'cz' || method === 'swap') {
         if (args.length !== 2) throw new Error(`${method} needs two qubits.`);
-        const operands = operandsForGate(args, quantumRegisters, classicalRegisters, quantumOffsets, classicalOffsets);
+        const operands = operandsForGate(args, quantumRegisters, classicalRegisters, quantumOffsets, classicalOffsets, 'qubit');
         const qubits = registerGlobals(operands, 'qubit');
         if (qubits.length !== 2) throw new Error(`${method} needs two qubit operands.`);
         if (qubits[0] === qubits[1]) throw new Error(`${method} needs two different qubits.`);
@@ -326,21 +357,37 @@ export function runQiskitCode(code: string): QiskitRunResult {
       }
 
       if (args.length < 1 || args.length > 2) throw new Error(`${method} expects one or two qubit operands.`);
-      const operands = operandsForGate(args, quantumRegisters, classicalRegisters, quantumOffsets, classicalOffsets);
-      const qubits = registerGlobals(operands, 'qubit');
-      if (qubits.length !== 1) throw new Error(`${method} needs one qubit operand.`);
+      let gate: CircuitOp['gate'];
       let angle: number | undefined;
-      if (method === 'rx' || method === 'ry' || method === 'rz') {
+      let targetArgs = args;
+
+      if (method === 'rx' || method === 'ry' || method === 'rz' || method === 'p' || method === 'u1') {
         if (args.length !== 2) throw new Error(`${method} needs an angle and one qubit.`);
         angle = evaluateAngle(args[0]);
+        gate = (method === 'p' || method === 'u1' ? 'RZ' : method.toUpperCase()) as CircuitOp['gate'];
+        targetArgs = args.slice(1);
+      } else if (method === 'sdg') {
+        gate = 'RZ';
+        angle = -Math.PI / 2;
+      } else if (method === 'tdg') {
+        gate = 'RZ';
+        angle = -Math.PI / 4;
+      } else {
+        gate = method.toUpperCase() as CircuitOp['gate'];
       }
-      ops.push({
-        id: `qiskit-${ops.length}`,
-        gate: method.toUpperCase() as CircuitOp['gate'],
-        target: qubits[0],
-        angle,
-        step: ops.length,
-      });
+
+      const operands = operandsForGate(targetArgs, quantumRegisters, classicalRegisters, quantumOffsets, classicalOffsets, 'qubit');
+      const qubits = registerGlobals(operands, 'qubit');
+      if (qubits.length === 0) throw new Error(`${method} needs at least one qubit operand.`);
+      for (const qubit of qubits) {
+        ops.push({
+          id: `qiskit-${ops.length}`,
+          gate,
+          target: qubit,
+          angle,
+          step: ops.length,
+        });
+      }
     } catch (error) {
       linesWithErrors.push(`Line ${lineNumber}: ${error instanceof Error ? error.message : String(error)}`);
     }

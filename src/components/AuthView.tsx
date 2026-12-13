@@ -72,7 +72,7 @@ function TokenPanel({ lang, mode, token, onBack, onDone }: {
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"
             required
-            className="w-full px-4 py-2.5 rounded-xl bg-[#06040C] border border-white/10 text-sm outline-none focus:border-violet-400/70"
+            className="w-full px-4 py-2.5 rounded-xl bg-white/55 dark:bg-white/10 border border-white/80 dark:border-white/20 backdrop-blur-md text-sm text-[var(--sage-text)] outline-none focus:border-violet-400"
             placeholder="••••••••"
           />
         </div>
@@ -121,6 +121,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [website, setWebsite] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [forgotLoading, setForgotLoading] = useState(false);
@@ -151,7 +152,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
     setLoading(true);
     try {
       const data = isSignup
-        ? await api.signup(name.trim(), email.trim().toLowerCase(), password)
+        ? await api.signup(name.trim(), email.trim().toLowerCase(), password, website)
         : await api.login(email.trim().toLowerCase(), password);
       onAuthenticated(data);
     } catch (err) {
@@ -182,39 +183,39 @@ export const AuthView: React.FC<AuthViewProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-[#06040C] text-[#F8FBF7] flex flex-col">
-      <header className="flex items-center justify-between px-5 py-4 border-b border-white/10">
-        <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-violet-300">
+    <div className="min-h-screen text-[var(--sage-text)] flex flex-col">
+      <header className="glass-panel border-b px-5 py-4 flex items-center justify-between">
+        <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-xs font-bold text-[var(--sage-muted)] hover:text-[var(--sage-accent)]">
           <ArrowLeft size={15} /> {t(lang, 'backHome')}
         </button>
         <div className="flex items-center gap-2">
-          <LockKeyhole size={16} className="text-violet-300" />
+          <LockKeyhole size={16} className="text-[#7c58d6]" />
           <span className="font-display font-black text-sm">{t(lang, 'brandName')}</span>
         </div>
       </header>
 
       <main className="flex-1 grid lg:grid-cols-2 max-w-5xl w-full mx-auto my-auto py-10 px-5 gap-8 items-center">
         <section className="hidden lg:block space-y-6">
-          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-violet-500/15 border border-violet-400/35 text-violet-300 text-xs font-bold">
+          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/55 dark:bg-violet-500/15 border border-white/80 dark:border-violet-400/35 text-[#5e3eb8] dark:text-violet-300 text-xs font-bold backdrop-blur-md shadow-sm">
             <Sparkles size={13} /> {t(lang, 'authTagline')}
           </span>
           <h1 className="font-display font-black text-4xl leading-tight">
             {t(lang, 'authTitle')}
           </h1>
-          <p className="text-slate-300 leading-relaxed">{t(lang, 'authSubtitle')}</p>
-          <div className="grid gap-3 text-sm text-slate-300">
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <strong className="text-violet-300">{t(lang, 'saveProgress')}</strong>
+          <p className="text-[var(--sage-muted)] leading-relaxed">{t(lang, 'authSubtitle')}</p>
+          <div className="grid gap-3 text-sm text-[var(--sage-muted)]">
+            <div className="sage-card p-4">
+              <strong className="text-[var(--sage-accent)]">{t(lang, 'saveProgress')}</strong>
               <p className="mt-1">{t(lang, 'saveProgressHint')}</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <strong className="text-violet-300">{t(lang, 'multiCourse')}</strong>
+            <div className="sage-card p-4">
+              <strong className="text-[#6d48cc] dark:text-violet-300">{t(lang, 'multiCourse')}</strong>
               <p className="mt-1">{t(lang, 'multiCourseHint')}</p>
             </div>
           </div>
         </section>
 
-        <section className="rounded-3xl border border-white/10 bg-[#0C0814] p-6">
+        <section className="sage-card p-6">
           <div className="flex items-center justify-between gap-3 mb-5">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -228,22 +229,22 @@ export const AuthView: React.FC<AuthViewProps> = ({
                 }
               />
             </div>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-[var(--sage-muted)] mt-1">
                 {isSignup ? t(lang, 'signupHint') : t(lang, 'loginHint')}
               </p>
             </div>
-            <div className="flex rounded-full bg-white/5 p-1 text-xs font-bold">
+            <div className="flex rounded-full bg-white/45 dark:bg-white/5 border border-white/75 dark:border-white/15 p-1 text-xs font-bold backdrop-blur-md">
               <button
                 type="button"
                 onClick={() => onModeChange('login')}
-                className={`px-3 py-1.5 rounded-full transition ${!isSignup ? 'bg-violet-400 text-[#06040C]' : 'text-slate-300 hover:text-white'}`}
+                className={`px-3 py-1.5 rounded-full transition ${!isSignup ? 'btn-violet' : 'text-[var(--sage-muted)] hover:text-[var(--sage-text)]'}`}
               >
                 {t(lang, 'login')}
               </button>
               <button
                 type="button"
                 onClick={() => onModeChange('signup')}
-                className={`px-3 py-1.5 rounded-full transition ${isSignup ? 'bg-violet-400 text-[#06040C]' : 'text-slate-300 hover:text-white'}`}
+                className={`px-3 py-1.5 rounded-full transition ${isSignup ? 'btn-violet' : 'text-[var(--sage-muted)] hover:text-[var(--sage-text)]'}`}
               >
                 {t(lang, 'signup')}
               </button>
@@ -261,8 +262,21 @@ export const AuthView: React.FC<AuthViewProps> = ({
           ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             {isSignup && (
+              <>
+              <div className="absolute -left-[10000px] h-px w-px overflow-hidden" aria-hidden="true">
+                <label htmlFor="signup-website">Leave this field empty</label>
+                <input
+                  id="signup-website"
+                  name="website"
+                  type="text"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
+              </div>
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5" htmlFor="auth-name">
+                <label className="block text-xs font-bold text-[var(--sage-text)] mb-1.5" htmlFor="auth-name">
                   {t(lang, 'name')}
                 </label>
                 <input
@@ -270,13 +284,16 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   autoComplete="name"
-                  className="w-full px-4 py-2.5 rounded-xl bg-[#06040C] border border-white/10 text-sm outline-none focus:border-violet-400/70"
+                  required
+                  minLength={2}
+                  className="w-full px-4 py-2.5 rounded-xl bg-white/55 dark:bg-white/10 border border-white/80 dark:border-white/20 backdrop-blur-md text-sm text-[var(--sage-text)] outline-none focus:border-violet-400"
                   placeholder={t(lang, 'namePlaceholder')}
                 />
               </div>
+              </>
             )}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5" htmlFor="auth-email">
+              <label className="block text-xs font-bold text-[var(--sage-text)] mb-1.5" htmlFor="auth-email">
                 {t(lang, 'email')}
               </label>
               <input
@@ -286,12 +303,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
                 required
-                className="w-full px-4 py-2.5 rounded-xl bg-[#06040C] border border-white/10 text-sm outline-none focus:border-violet-400/70"
+                className="w-full px-4 py-2.5 rounded-xl bg-white/55 dark:bg-white/10 border border-white/80 dark:border-white/20 backdrop-blur-md text-sm text-[var(--sage-text)] outline-none focus:border-violet-400"
                 placeholder="you@example.com"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5" htmlFor="auth-password">
+              <label className="block text-xs font-bold text-[var(--sage-text)] mb-1.5" htmlFor="auth-password">
                 {t(lang, 'password')}
               </label>
               <input
@@ -301,10 +318,11 @@ export const AuthView: React.FC<AuthViewProps> = ({
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={isSignup ? 'new-password' : 'current-password'}
                 required
-                className="w-full px-4 py-2.5 rounded-xl bg-[#06040C] border border-white/10 text-sm outline-none focus:border-violet-400/70"
+                minLength={isSignup ? 8 : undefined}
+                className="w-full px-4 py-2.5 rounded-xl bg-white/55 dark:bg-white/10 border border-white/80 dark:border-white/20 backdrop-blur-md text-sm text-[var(--sage-text)] outline-none focus:border-violet-400"
                 placeholder="••••••••"
               />
-              <p className="text-[11px] text-slate-500 mt-1.5">{t(lang, 'passwordHint')}</p>
+              <p className="text-[11px] text-[var(--sage-muted)] mt-1.5">{t(lang, 'passwordHint')}</p>
             </div>
             {!isSignup && (
               <div className="flex justify-end -mt-2">
@@ -312,26 +330,26 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   type="button"
                   onClick={handleForgot}
                   disabled={forgotLoading || !email.trim()}
-                  className="text-[11px] font-bold text-violet-300 hover:underline disabled:opacity-50"
+                  className="text-[11px] font-bold text-[#6d48cc] dark:text-violet-300 hover:underline disabled:opacity-50"
                 >
                   {forgotLoading ? t(lang, 'working') : t(lang, 'forgotPassword')}
                 </button>
               </div>
             )}
             {notice && (
-              <div role="status" className="rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-200">
+              <div role="status" className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
                 {notice}
               </div>
             )}
             {devResetUrl && (
-              <div className="rounded-xl border border-violet-400/40 bg-violet-500/10 px-3 py-2 text-[11px] text-violet-100">
+              <div className="rounded-xl border border-violet-500/40 bg-violet-500/15 px-3 py-2 text-[11px] text-[#3e2480] dark:text-violet-100">
                 <span className="font-bold">{t(lang, 'resetSent')}</span>{' '}
                 <a href={devResetUrl} className="underline">{devResetUrl}</a>
               </div>
             )}
 
             {error && (
-              <div role="alert" className="rounded-xl border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-200">
+              <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-900 dark:text-rose-200">
                 {error}
               </div>
             )}
@@ -347,12 +365,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
           )}
 
           {!tokenMode && (
-          <p className="mt-5 text-center text-xs text-slate-400">
+          <p className="mt-5 text-center text-xs text-[var(--sage-muted)]">
             {isSignup ? t(lang, 'haveAccount') : t(lang, 'noAccount')}{' '}
             <button
               type="button"
               onClick={() => onModeChange(isSignup ? 'login' : 'signup')}
-              className="font-bold text-violet-300 hover:underline"
+              className="font-bold text-[#6d48cc] dark:text-violet-300 hover:underline"
             >
               {isSignup ? t(lang, 'login') : t(lang, 'signup')}
             </button>

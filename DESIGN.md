@@ -1,13 +1,13 @@
 ---
 version: alpha
 name: Cute Qubit
-description: A calm Sage study app with dark ink labs, built for curious beginners.
+description: A liquid-glass quantum learning app with Sage, violet, and obsidian surfaces.
 colors:
-  primary: "#1F5A4A"
+  primary: "#1F7A65"
   accent: "#A855F7"
-  surface: "#F8FBF7"
-  surface-muted: "#EFF5EE"
-  text: "#1E2A26"
+  surface: "rgba(245, 251, 249, 0.62)"
+  surface-muted: "rgba(232, 245, 241, 0.58)"
+  text: "#182226"
 typography:
   display:
     fontFamily: "Fraunces Variable"
@@ -38,8 +38,9 @@ typography:
     lineHeight: 1.5
 rounded:
   sm: 6px
-  md: 10px
-  lg: 16px
+  md: 12px
+  lg: 26px
+  pill: 9999px
 spacing:
   sm: 8px
   md: 16px
@@ -49,13 +50,13 @@ components:
     backgroundColor: "{colors.primary}"
     textColor: "#FFFFFF"
     typography: "{typography.body}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.pill}"
     padding: 10px
   button-accent:
     backgroundColor: "{colors.accent}"
     textColor: "#06040C"
     typography: "{typography.body}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.pill}"
     padding: 10px
   card:
     backgroundColor: "{colors.surface}"
@@ -78,18 +79,18 @@ components:
 
 ## Overview
 
-Cute Qubit is a calm, beginner-friendly quantum learning app. The visual direction is an **editorial quantum workshop**: warm Sage paper, ink text, one violet accent, a warm serif display, and a clean humanist body. It should feel like a well-made study tool with a memorable mascot — not a generic AI-generated SaaS page.
+Cute Qubit is a beginner-friendly quantum learning app with a **liquid-glass quantum instrument** visual direction. The interface layers translucent, softly refractive surfaces over a Three.js light field, using reflective highlights and fluid motion to suggest glass without sacrificing the clarity of a learning tool.
 
-Preserve the existing identity: the Sage light theme, the dark ink labs, the Qubi mascot, and the client-side simulator. The goal is restraint and specificity, not a wholesale visual theme.
+Preserve the existing identity: Sage mint, violet, and sky accents; the Qubi mascot; warm display typography; and the client-side simulator. Keep both light and dark themes, readable content, and reduced-motion support. The glass should feel dimensional and tactile, not like a flat blur filter.
 
 ## Colors
 
-- **Primary `#1F5A4A`:** primary actions and active navigation in light Sage. Hover is `#174538`.
-- **Accent `#A855F7`:** the single quantum highlight. Use it for primary actions on dark surfaces, key progress states, and one emphasized phrase. Do not use it for large decorative washes.
-- **Surface `#F8FBF7` / muted `#EFF5EE`:** light-mode cards and wells. Dark surface is `#12101A` on `#08060D`.
-- **Text `#1E2A26` / muted `#5A6E65`:** ink and secondary text. Dark text is `#EDF3EF`, muted is `#9EB3AA`.
-- **Border:** a low-alpha sage line; borders do most of the separation work.
-- **No purple/lavender gradients, no glassmorphism, no colored glow blobs.** The violet tint is for small icon tiles and progress; mint and sky are supporting tints only.
+- **Primary:** emerald/teal (`#1F7A65`) for actions and active navigation.
+- **Accent:** violet/lavender for quantum highlights, progress, and refractive color.
+- **Supporting tints:** mint and sky; keep these recognizable as the existing palette.
+- **Light surfaces:** translucent pearl and Sage glass over a mint/sky/lavender light field.
+- **Dark surfaces:** smoked graphite/obsidian glass over near-black, with silver edges and restrained teal/violet reflections.
+- **Text:** dark ink in light mode and soft white in dark mode. Maintain strong contrast over all translucent surfaces.
 
 ## Typography
 
@@ -109,21 +110,22 @@ Preserve the existing identity: the Sage light theme, the dark ink labs, the Qub
 
 ## Elevation & Depth
 
-- Borders first, one subtle shadow second. Cards have a 1px border and a very soft shadow; hover changes the border/background, not the lift.
-- Dark lab panels are flat ink with a low violet edge, not radial glow blobs, grids, or blurred glass.
-- No stacked shadows, no glassmorphism, no floating blur bars. Sticky bars can be solid with a border.
+- Use layered translucency, a fine bright rim, restrained inner highlights, soft depth shadows, and backdrop blur to create the glass material.
+- The Three.js backdrop supplies slow fluid light and reflective glass forms; keep it behind content and non-interactive.
+- Cards should stay readable, with blur and reflections as supporting detail rather than visual noise.
+- Dark lab panels can use smoked violet/graphite glass while keeping circuit surfaces and data legible. Sticky bars may use a more opaque glass treatment when needed for contrast.
 
 ## Shapes
 
-- Radius scale: 6px small, 10px controls/buttons, 16px cards/panels. Use 999px only for status pills, badges, filters, and search fields — not for large cards or primary buttons.
-- Keep icon tiles consistent: 40–48px, 12px radius, one icon set (Lucide), one label treatment.
+- Use softly rounded glass panels (about 22–26px), rounded controls, and pill shapes for badges, filters, and search fields.
+- Keep icon tiles consistent: 40–48px, one icon set (Lucide), one label treatment.
 
 ## Components
 
-- **button-primary:** Sage background, white text, 10px radius, 10px/16px padding. One per view.
-- **button-accent:** violet background, near-black text, 10px radius. Use on dark/quantum surfaces for the single primary action.
-- **card:** surface background, 1px border, 16px radius, 16px padding, one soft shadow.
-- **input:** muted surface, 10px radius, clear border, visible focus ring.
+- **button-primary:** glossy emerald/teal glass, white text, clear highlight and visible focus state.
+- **button-accent:** glossy violet glass with dark text, used sparingly for key actions.
+- **card:** translucent glass, bright edge, subtle refraction tint, readable content, and measured depth.
+- **input:** translucent muted surface, clear border, readable placeholder, visible focus ring.
 - **link:** primary color, underline on hover; use plain text links for secondary actions.
 - States: hover/focus/active/disabled must be explicit. Focus rings are 2.5px violet with offset.
 
@@ -131,13 +133,14 @@ Preserve the existing identity: the Sage light theme, the dark ink labs, the Qub
 
 Do:
 - Write specific copy: who it is for, what they can do, what changes.
-- Use one memorable interactive detail (for example, the cursor-following mini Bloch sphere) and keep motion restrained.
+- Use the Three.js liquid light field as atmosphere, not as a substitute for meaningful quantum visualizations.
+- Keep motion restrained and honor the user's reduced-motion preference.
 - Use custom diagrams, circuit visuals, and data visualizations instead of stock photos or generic 3D blobs.
 - Test light/dark, desktop/mobile, keyboard, and reduced-motion states.
 
 Don't:
-- Don't use orange/amber gradients, glassmorphism, heavy shadows, or random pastel blobs.
+- Don't use unrelated orange/amber colors, opaque gradient slabs, or random decorative blobs.
 - Don't use Inter/Roboto/Arial as the brand identity, or three identical feature cards by default.
-- Don't add a gradient/glow to every heading or button.
+- Don't let reflections, blur, or animation lower text contrast or compete with the learning task.
 - Don't rely on emoji as the only icon language; use Lucide for interface icons.
 - Don't let AI slop hide a real usability problem: clarity, progress, and task completion come first.

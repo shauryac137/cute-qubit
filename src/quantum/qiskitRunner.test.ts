@@ -55,4 +55,27 @@ qc.measure_all()`);
     expect(result.ok).toBe(false);
     expect(result.output).toContain('does not support unitary');
   });
+
+  it('supports real-world Google/Qiskit snippets with AerSimulator, lists, np.pi, and qc.draw()', () => {
+    const snippet = `from qiskit import QuantumCircuit, transpile
+from qiskit_aer import AerSimulator
+import numpy as np
+
+qr = QuantumRegister(2)
+qc = QuantumCircuit(2, 2)
+qc.h([0, 1])
+qc.rz(np.pi / 2, 0)
+qc.measure([0, 1], [0, 1])
+qc.draw('mpl')
+
+simulator = AerSimulator()
+compiled = transpile(qc, simulator)
+job = simulator.run(compiled, shots=1000)
+result = job.result()
+counts = result.get_counts(qc)`;
+    const result = runQiskitCode(snippet);
+    expect(result.ok).toBe(true);
+    expect(result.probabilities?.length).toBe(4);
+    expect(result.counts).toBeDefined();
+  });
 });

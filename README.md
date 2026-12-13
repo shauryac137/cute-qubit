@@ -152,6 +152,13 @@ npm run check        # typecheck + tests
 - `DATABASE_PATH` — SQLite file path (default `server/data/app.db`).
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD` — admin bootstrap.
 - `NODE_ENV=production` — enables secure cookies and the random-admin fallback if no password is set.
+- `FEATHERLESS_API_KEY`, `GNANI_API_KEY` — server-only provider credentials. Set these in Vercel's server/API environment; never prefix secrets with `VITE_`.
+- `VITE_PLAUSIBLE_DOMAIN` — public hostname used for opt-in Plausible analytics. Analytics loads only after consent; this value is configuration, not a secret.
+
+### Production readiness placeholders
+The legal pages, sitemap, robots file, Open Graph metadata, and sample environment file currently use `your-vercel-project.vercel.app` and `privacy@example.com` placeholders. Replace them with the deployed Vercel hostname and a monitored privacy contact before public release. The legal text is a hackathon draft for operator RamEater and India, not legal advice.
+
+Vercel handles HTTP-to-HTTPS redirects; the deployment also sends HSTS. The app already uses a compact 1200×630 social preview image (`public/og.png`, about 28 KB) and an SVG favicon. Its mascot and lab visuals are inline SVG/canvas, not large raster downloads.
 
 ## API overview
 

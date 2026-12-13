@@ -24,7 +24,10 @@ export type PageId =
   | 'news'
   | 'progress'
   | 'glossary'
-  | 'settings';
+  | 'settings'
+  | 'privacy'
+  | 'terms'
+  | 'not-found';
 
 interface HomeDashboardProps {
   lang: Language;
@@ -58,9 +61,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ lang, progress, us
   ];
 
   return (
-      <div className="space-y-6">
+      <div className="home-glass-view space-y-6">
         {!user && (
-          <div className="rounded-2xl border border-violet-400/40 bg-violet-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="glass-note rounded-2xl border border-violet-400/40 bg-violet-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-400/20 text-violet-700 dark:text-violet-300">
                 <LogIn size={20} />
@@ -73,7 +76,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ lang, progress, us
             <button
                           type="button"
                           onClick={() => onNavigate('auth')}
-                          className="shrink-0 rounded-xl bg-violet-400 px-4 py-2 text-xs font-black text-[#06040C]"
+                          className="btn-violet shrink-0 rounded-xl px-4 py-2 text-xs font-black"
                         >
                           {t(lang, 'guestCta')}
                         </button>
@@ -225,7 +228,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ lang, progress, us
                 key={tool.id}
                 type="button"
                 onClick={() => onNavigate(tool.id)}
-                className="p-3.5 rounded-2xl border border-[var(--sage-border)] bg-[var(--sage-card-alt)] hover:border-[#1F5A4A]/25 transition text-left flex items-start gap-3"
+                className="glass-tile p-3.5 rounded-2xl border border-[var(--sage-border)] bg-[var(--sage-card-alt)] hover:border-[#1F5A4A]/25 transition text-left flex items-start gap-3"
               >
                 <span className={`w-10 h-10 rounded-xl ${tool.tint} grid place-items-center text-[#1E2A26] dark:text-slate-100 shrink-0`}>
                   {tool.icon}
