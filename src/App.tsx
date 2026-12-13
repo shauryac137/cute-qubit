@@ -1,10 +1,9 @@
-import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, MotionConfig } from 'framer-motion';
 import {
   Award,
-  BookOpen,
-  Code2,
-  Compass,
+    BookOpen,
+    Compass,
   Cpu,
   Home,
   Link2,
@@ -21,18 +20,17 @@ import {
     Trophy,
     GraduationCap,
     LogIn,
-    LogOut,
-  } from 'lucide-react';
+      } from 'lucide-react';
 import { AlgorithmsView } from './components/AlgorithmsView';
 import { AdminView } from './components/AdminView';
 import { AuthView } from './components/AuthView';
 import { AssistantWidget } from './components/AssistantWidget';
 import { BlochSphere } from './components/BlochSphere';
 import { ChallengesView } from './components/ChallengesView';
-import { CodeLabView } from './components/CodeLabView';
+import { LabWorkbench } from './components/LabWorkbench';
+import { ProfileMenu } from './components/ProfileMenu';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { CourseBookView } from './components/CourseBookView';
-import { CircuitCanvas } from './components/CircuitCanvas';
 import { CoursesView } from './components/CoursesView';
 import { EntanglementPlayground } from './components/EntanglementPlayground';
 import { GlossaryTutorView } from './components/GlossaryTutorView';
@@ -41,7 +39,6 @@ import { HomeDashboard, type PageId } from './components/HomeDashboard';
 import { LandingHero } from './components/LandingHero';
 import { NoiseSimulator } from './components/NoiseSimulator';
 import { NewsView } from './components/NewsView';
-import { ProbabilityChart } from './components/ProbabilityChart';
 import { ProgressBar } from './components/ProgressBar';
 import { ProgressView } from './components/ProgressView';
 import { QuantumComputerView } from './components/QuantumComputerView';
@@ -59,11 +56,7 @@ import {
   saveProgress,
   type UserProgress,
 } from './data/progress';
-import {
-  simulateCircuit,
-  stepThroughCircuit,
-  type CircuitOp,
-} from './quantum/simulator';
+import type { CircuitOp } from './quantum/simulator';
 
 const ScrollLessons = lazy(() =>
   import('./components/ScrollLessons').then((module) => ({ default: module.ScrollLessons })),
@@ -155,10 +148,10 @@ const PAGE_SEO: Partial<Record<PageId, { title: string; description: string; pat
     path: '/',
   },
   circuit: {
-    title: 'Quantum Circuit Lab | Cute Qubit',
-    description: 'Build and simulate quantum circuits with gates, measurements, and step-by-step circuit execution.',
-    path: '/',
-  },
+      title: 'Circuit & Code Lab | Cute Qubit',
+      description: 'Build a circuit, watch the simulated probabilities, and copy or run Qiskit code generated from the same circuit.',
+      path: '/',
+    },
   entanglement: {
     title: 'Quantum Entanglement Playground | Cute Qubit',
     description: 'Experiment with Bell pairs, measurements, and correlations in an interactive quantum entanglement lab.',
@@ -170,10 +163,10 @@ const PAGE_SEO: Partial<Record<PageId, { title: string; description: string; pat
     path: '/',
   },
   codelab: {
-    title: 'Qiskit Code Lab | Cute Qubit',
-    description: 'Edit and run Qiskit-style quantum circuits in your browser with a local simulator.',
-    path: '/',
-  },
+      title: 'Circuit & Code Lab | Cute Qubit',
+      description: 'Build a circuit, watch the simulated probabilities, and copy or run Qiskit code generated from the same circuit.',
+      path: '/',
+    },
   challenges: {
     title: 'Quantum Challenges | Cute Qubit',
     description: 'Practice quantum computing with guided quizzes and interactive circuit puzzles.',
@@ -415,9 +408,7 @@ export function App() {
 
     // Shared Circuit Lab state (also inspected by AI Tutor, Noise Simulator, and Algorithms "See it as a circuit")
     const [labQubits, setLabQubits] = useState(initialLab.labQubits);
-    const [labOps, setLabOps] = useState<CircuitOp[]>(initialLab.labOps);
-    const [stepMode, setStepMode] = useState(initialLab.stepMode);
-    const [stepIdx, setStepIdx] = useState(initialLab.stepIdx);
+        const [labOps, setLabOps] = useState<CircuitOp[]>(initialLab.labOps);
 
     // Brief cozy loading screen on mount
         useEffect(() => {
@@ -495,16 +486,16 @@ export function App() {
     }, [progress]);
 
     // Persist the Circuit Lab so reloads/resume can restore the user's work.
-    useEffect(() => {
-      try {
-        window.localStorage.setItem(
-          LAB_KEY,
-          JSON.stringify({ labQubits, labOps, stepMode, stepIdx }),
-        );
-      } catch {
-        // Lab autosave is best-effort; progress storage has its own error state.
-      }
-    }, [labQubits, labOps, stepMode, stepIdx]);
+        useEffect(() => {
+          try {
+            window.localStorage.setItem(
+              LAB_KEY,
+              JSON.stringify({ labQubits, labOps }),
+            );
+          } catch {
+            // Lab autosave is best-effort; progress storage has its own error state.
+          }
+        }, [labQubits, labOps]);
 
     // Keep the hash in sync with the current route; initial mount uses the URL as-is.
     useEffect(() => {
@@ -650,25 +641,18 @@ export function App() {
       });
     };
 
-  // Circuit Lab simulation + Step-Through snapshots
-  const snapshots = useMemo(() => stepThroughCircuit(labQubits, labOps), [labQubits, labOps]);
-  const safeStepIdx = Math.min(stepIdx, snapshots.length - 1);
-  const currentLabState = useMemo(
-    () => (stepMode ? snapshots[safeStepIdx].state : simulateCircuit(labQubits, labOps)),
-    [stepMode, snapshots, safeStepIdx, labQubits, labOps],
-  );
+  const isLabPage = page === 'circuit' || page === 'codelab';
 
-  const navItems: { id: PageId; label: string; shortLabel: string; icon: React.ReactNode }[] = [
+    const navItems: { id: PageId; label: string; shortLabel: string; icon: React.ReactNode }[] = [
         { id: 'home', label: t(lang, 'navHome'), shortLabel: t(lang, 'navHome'), icon: <Home size={17} /> },
         { id: 'courses', label: t(lang, 'navCourses'), shortLabel: t(lang, 'navCourses'), icon: <GraduationCap size={17} /> },
         { id: 'learn', label: t(lang, 'navLearn'), shortLabel: t(lang, 'navLearn'), icon: <BookOpen size={17} /> },
       { id: 'quantum-computer', label: 'Quantum Computer', shortLabel: 'Inside', icon: <Microscope size={17} /> },
       { id: 'bloch', label: t(lang, 'navBloch'), shortLabel: t(lang, 'navBlochShort'), icon: <Compass size={17} /> },
-      { id: 'circuit', label: t(lang, 'navCircuit'), shortLabel: t(lang, 'navCircuitShort'), icon: <Cpu size={17} /> },
+      { id: 'circuit', label: t(lang, 'navLab'), shortLabel: t(lang, 'navLabShort'), icon: <Cpu size={17} /> },
       { id: 'entanglement', label: t(lang, 'navEntanglement'), shortLabel: t(lang, 'navEntanglement'), icon: <Link2 size={17} /> },
       { id: 'algorithms', label: t(lang, 'navAlgorithms'), shortLabel: t(lang, 'navAlgorithms'), icon: <Sparkles size={17} /> },
-      { id: 'codelab', label: t(lang, 'navCodeLab'), shortLabel: t(lang, 'navCodeLabShort'), icon: <Code2 size={17} /> },
-      { id: 'challenges', label: t(lang, 'navChallenges'), shortLabel: t(lang, 'navChallenges'), icon: <Trophy size={17} /> },
+            { id: 'challenges', label: t(lang, 'navChallenges'), shortLabel: t(lang, 'navChallenges'), icon: <Trophy size={17} /> },
       { id: 'noise', label: t(lang, 'navNoise'), shortLabel: t(lang, 'navNoiseShort'), icon: <ShieldAlert size={17} /> },
             { id: 'news', label: 'News', shortLabel: 'News', icon: <Newspaper size={17} /> },
             { id: 'progress', label: t(lang, 'navProgress'), shortLabel: t(lang, 'navProgress'), icon: <Award size={17} /> },
@@ -714,9 +698,8 @@ export function App() {
                   else if (q.includes('course')) setPage('courses');
                   else if (q.includes('learn') || q.includes('lesson')) setPage('learn');
             else if (q.includes('bloch')) setPage('bloch');
-            else if (q.includes('circuit')) setPage('circuit');
+            else if (q.includes('circuit') || q.includes('qiskit') || q.includes('code lab')) setPage('circuit');
             else if (q.includes('entangl') || q.includes('bell')) setPage('entanglement');
-            else if (q.includes('qiskit') || q.includes('code lab')) setPage('codelab');
             else if (q.includes('grover') || q.includes('shor') || q.includes('deutsch') || q.includes('algo')) setPage('algorithms');
             else if (q.includes('noise') || q.includes('error')) setPage('noise');
                         else if (q.includes('news') || q.includes('headline')) setPage('news');
@@ -974,23 +957,13 @@ export function App() {
 
                 <div className="flex items-center gap-2">
                                   {user ? (
-                                    <>
-                                      <span className="hidden xl:inline text-xs font-bold">{user.name}</span>
-                                      {user.role === 'admin' && (
-                                        <span className="px-2 py-1 rounded-full bg-violet-400/20 text-violet-300 text-[10px] font-black">
-                                          {t(lang, 'navAdmin')}
-                                        </span>
-                                      )}
-                                      <button
-                                        type="button"
-                                        onClick={() => void handleLogout()}
-                                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-[var(--sage-card-alt)] border border-[var(--sage-border)] hover:border-[#1F5A4A]"
-                                      >
-                                        <LogOut size={13} />
-                                        <span className="hidden sm:inline">{t(lang, 'signOut')}</span>
-                                      </button>
-                                    </>
-                                  ) : (
+                                                                      <ProfileMenu
+                                                                        user={user}
+                                                                        lang={lang}
+                                                                        onSettings={() => setPage('settings')}
+                                                                        onLogout={() => void handleLogout()}
+                                                                      />
+                                                                    ) : (
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -1104,80 +1077,15 @@ export function App() {
                       </div>
                     )}
 
-                    {page === 'circuit' && (
-                      <div className="space-y-5">
-                        <div className="sage-card p-4 flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-bold opacity-75">Quick Presets:</span>
-                            {Object.entries(LAB_PRESETS).map(([k, p]) => (
-                              <button
-                                key={k}
-                                type="button"
-                                onClick={() => {
-                                  setLabQubits(p.qubits);
-                                  setLabOps(p.ops.map((o) => ({ ...o })));
-                                  setStepMode(false);
-                                  setStepIdx(0);
-                                }}
-                                className="px-3 py-1.5 rounded-full text-xs font-bold bg-[var(--sage-card-alt)] border border-[var(--sage-border)] hover:border-[#1F5A4A]"
-                              >
-                                {p.label}
-                              </button>
-                            ))}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setPage('glossary')}
-                            className="btn-sage px-4 py-1.5 text-xs"
-                          >
-                            Ask Tutor / Export Qiskit →
-                          </button>
-                        </div>
-
-                        <div className="grid lg:grid-cols-12 gap-5 items-start">
-                          <div className="lg:col-span-7">
-                            <CircuitCanvas
-                              numQubits={labQubits}
-                              numSteps={7}
-                              ops={labOps}
-                              activeOpId={stepMode ? snapshots[safeStepIdx].opId : null}
-                              stepMode={stepMode}
-                              stepLabel={
-                                stepMode
-                                  ? `Step ${safeStepIdx + 1}/${snapshots.length}: ${snapshots[safeStepIdx].label}`
-                                  : undefined
-                              }
-                              onChangeNumQubits={(n) => {
-                                setLabQubits(n);
-                                setLabOps((prev) =>
-                                  prev.filter((o) => o.target < n && (o.control === undefined || o.control < n)),
-                                );
-                                setStepMode(false);
-                              }}
-                              onChangeOps={(ops) => {
-                                setLabOps(ops);
-                                setStepIdx(0);
-                              }}
-                              onRun={stepMode ? () => setStepMode(false) : undefined}
-                              onReset={() => {
-                                setLabOps([]);
-                                setStepMode(false);
-                                setStepIdx(0);
-                              }}
-                              onToggleStepMode={() => {
-                                setStepMode((s) => !s);
-                                setStepIdx(0);
-                              }}
-                              onPrevStep={() => setStepIdx((i) => Math.max(0, i - 1))}
-                              onNextStep={() => setStepIdx((i) => Math.min(snapshots.length - 1, i + 1))}
-                            />
-                          </div>
-                          <div className="lg:col-span-5">
-                            <ProbabilityChart numQubits={labQubits} state={currentLabState} />
-                          </div>
-                        </div>
-                      </div>
-                    )}
+                    {isLabPage && (
+                                          <LabWorkbench
+                                            lang={lang}
+                                            numQubits={labQubits}
+                                            ops={labOps}
+                                            onChangeNumQubits={(next) => setLabQubits(next)}
+                                            onChangeOps={(next) => setLabOps(next)}
+                                          />
+                                        )}
 
                     {page === 'entanglement' && (
                       <EntanglementPlayground onEntangleAchieved={handleEntangleBadge} />
@@ -1187,16 +1095,13 @@ export function App() {
                                           <AlgorithmsView
                                             onLoadCircuitInLab={(qubits, ops) => {
                                               setLabQubits(qubits);
-                                              setLabOps(ops);
-                                              setStepMode(false);
-                                              setPage('circuit');
+                                                                                            setLabOps(ops);
+                                                                                            setPage('circuit');
                                             }}
                                           />
                                         )}
 
-                                        {page === 'codelab' && <CodeLabView lang={lang} />}
-
-                    {page === 'challenges' && (
+                                                            {page === 'challenges' && (
                       <ChallengesView
                         completedQuizzes={progress.completedQuizzes}
                         puzzleStars={progress.puzzleStars}

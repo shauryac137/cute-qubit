@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, Compass, Cpu, Link2, Sparkles, ShieldAlert, Trophy, GraduationCap, Code2, LogIn, Coins, Waves, Target, BookOpen, Microscope } from 'lucide-react';
+import { Flame, Compass, Cpu, Link2, Sparkles, ShieldAlert, Trophy, GraduationCap, LogIn, Coins, Waves, Target, BookOpen, Microscope } from 'lucide-react';
 import { QubiMascot } from './QubiMascot';
 import { LessonCard } from './LessonCard';
 import { ProgressBar } from './ProgressBar';
@@ -53,12 +53,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ lang, progress, us
 
   const tools: { id: PageId; label: string; desc: string; icon: React.ReactNode; tint: string }[] = [
     { id: 'bloch', label: 'Bloch Sphere', desc: 'Rotate 3D qubit state', icon: <Compass size={18} />, tint: 'tint-sky' },
-    { id: 'circuit', label: 'Circuit Lab', desc: 'Drag & drop gates', icon: <Cpu size={18} />, tint: 'tint-mint' },
+    { id: 'circuit', label: 'Circuit & Code Lab', desc: 'Build, run, and copy Qiskit', icon: <Cpu size={18} />, tint: 'tint-mint' },
     { id: 'quantum-computer', label: 'Quantum Computer', desc: 'Zoom cryostat → qubit', icon: <Microscope size={18} />, tint: 'tint-violet' },
     { id: 'entanglement', label: 'Entanglement', desc: 'Bell pair experiments', icon: <Link2 size={18} />, tint: 'tint-mint' },
     { id: 'algorithms', label: 'Algorithms', desc: "Grover, Deutsch-Jozsa, Shor's", icon: <Sparkles size={18} />, tint: 'tint-violet' },
-    { id: 'codelab', label: 'Code Lab', desc: 'Guided Qiskit checks', icon: <Code2 size={18} />, tint: 'tint-sky' },
-    { id: 'challenges', label: 'Challenges', desc: 'Puzzles & star ratings', icon: <Trophy size={18} />, tint: 'tint-mint' },
+        { id: 'challenges', label: 'Challenges', desc: 'Puzzles & star ratings', icon: <Trophy size={18} />, tint: 'tint-mint' },
     { id: 'noise', label: 'Noise Simulator', desc: 'Pauli & QEC demo', icon: <ShieldAlert size={18} />, tint: 'tint-sky' },
   ];
 

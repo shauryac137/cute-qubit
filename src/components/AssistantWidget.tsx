@@ -462,10 +462,10 @@ export function AssistantWidget({
             </button>
             <button
               type="button"
-              onClick={() => navigate('codelab')}
+              onClick={() => navigate('circuit')}
               className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-bold text-slate-200 transition hover:border-violet-300/40 hover:bg-violet-400/10"
             >
-              <Cpu size={11} /> Code Lab
+              <Cpu size={11} /> Labs
             </button>
           </div>
 

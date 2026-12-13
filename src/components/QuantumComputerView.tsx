@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { motion, useReducedMotion, useScroll } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -114,7 +114,7 @@ const LAYERS: Layer[] = [
     title: 'The quantum bit: fragile, fast, and not just a faster bit',
     temp: 'Fragile; coherence time depends on design and noise',
     description:
-      'A qubit is a two-level quantum system. Its state is described by amplitudes and phase; it can exist in superposition, can be entangled with other qubits, and is measured as 0 or 1. Gates are typically microwave pulses; readout is a resonator measurement. Coherence is limited by noise, which is why error correction matters for large algorithms. In a Majorana qubit, information is encoded in the parity of Majorana zero modes in a topological nanowire/tetron; protection is topological, but measurement-based control and error correction are still required.',
+      'A qubit is a two-level quantum system. Its state is described by amplitudes and phase; it can exist in superposition, can be entangled with other qubits, and is measured as 0 or 1. Gates are typically microwave pulses; readout is a resonator measurement. Coherence is limited by noise, which is why error correction matters for large algorithms. In a Majorana qubit, information is encoded in the parity of Majorana zero modes in a topological nanowire/tetron; protection is topological, but measurement-based control and error correction are still required. The close-up is a real chip micrograph; a quantum state itself cannot be photographed.',
     does:
       'Stores and processes quantum information, gates manipulate it through quantum operations, and readout converts it into classical 0/1 data that the host computer can use.',
     analogy:
@@ -127,6 +127,61 @@ const LAYERS: Layer[] = [
     ],
   },
 ];
+
+type MajoranaVariant = '1' | '2';
+
+interface MajoranaDetail {
+  kicker: string;
+  title: string;
+  body: string;
+}
+
+const MAJORANA_DETAILS: Record<MajoranaVariant, MajoranaDetail[]> = {
+  '1': [
+    {
+      kicker: '01 / Chip and announcement',
+      title: 'Eight announced qubits; a much larger design goal',
+      body: 'Microsoft announced eight qubits in 2025 and described a path toward one million. The million-qubit figure is an architectural goal, not a demonstrated processor scale.',
+    },
+    {
+      kicker: '02 / Tetron encoding',
+      title: 'Four end modes encode a shared parity',
+      body: 'The proposed tetron is an H-shaped superconducting island: two proximitized semiconductor nanowires joined by a superconducting link. If the four wire-end modes are topological and total parity is fixed, their joint parity encodes a qubit nonlocally.',
+    },
+    {
+      kicker: '03 / InAs–Al materials',
+      title: 'A semiconductor coupled to a superconductor',
+      body: 'Majorana 1 uses indium arsenide (InAs) coupled to aluminum. Electrostatic gates tune carrier density and couplings; the material stack alone does not establish that the device is in a topological phase.',
+    },
+    {
+      kicker: '04 / Parity readout',
+      title: 'Quantum dots sense the wire parity',
+      body: 'The 2025 Nature paper reports single-shot parity measurements in InAs–Al devices. A quantum-dot/interferometric readout detects a parity-dependent response; that measurement by itself does not establish Majorana zero modes or demonstrate a complete gate set.',
+    },
+  ],
+  '2': [
+    {
+      kicker: '01 / Chip and array',
+      title: 'A multi-tetron prototype, not a logical processor',
+      body: 'Microsoft’s 2026 paper describes a multi-tetron unit cell and reports measurements on one tetron nanowire. It does not demonstrate a complete logical qubit or a processor running an error-corrected algorithm.',
+    },
+    {
+      kicker: '02 / Tetron device',
+      title: 'Nanowires, gates, and quantum-dot readout',
+      body: 'Each tetron uses two proximitized nanowires joined by a superconducting backbone. Quantum dots and gate-controlled couplings prepare, inject, and read parity; the paper reports parity measurements on a single wire, not multi-qubit logic.',
+    },
+    {
+      kicker: '03 / InAs–InAsSb–Pb materials',
+      title: 'Lead replaces aluminum',
+      body: 'The paper describes an InAs/InAsSb semiconductor heterostructure on GaSb with epitaxial lead. It reports a top-quintile topological gap near 70 μeV, compared with about 30 μeV in earlier aluminum devices.',
+    },
+    {
+      kicker: '04 / Parity measurement',
+      title: 'A reported 22 ± 1 second Z-parity lifetime',
+      body: 'A nearby quantum dot senses parity through a shift in quantum capacitance; radio-frequency measurements help characterize and tune the wire. The paper reports a 22 ± 1 s characteristic parity lifetime, with some longer intervals. This is not a logical-qubit lifetime or proof of topological protection.',
+    },
+  ],
+};
 
 const SOURCES = [
   {
@@ -147,7 +202,12 @@ const SOURCES = [
   {
     title: 'Microsoft Azure Quantum, “Microsoft unveils Majorana 1…” (February 19, 2025)',
     href: 'https://azure.microsoft.com/en-us/blog/quantum/2025/02/19/microsoft-unveils-majorana-1-the-worlds-first-quantum-processor-powered-by-topological-qubits/',
-    note: 'Majorana 1: eight topological qubits, topoconductor, InAs/Al, tetron, measurement-based control, DARPA US2QC.',
+    note: 'Microsoft announced eight topological qubits; the topological interpretation is contested. Materials: InAs/Al; design target: one million.',
+  },
+  {
+    title: 'EurekAlert, “Majorana 1 (IMAGE)” — image credit Microsoft',
+    href: 'https://www.eurekalert.org/multimedia/1061393',
+    note: 'CC BY-NC-ND; reproduced unchanged for noncommercial use.',
   },
   {
     title: 'Microsoft Quantum, “Majorana 2 – Microsoft’s Scalable Quantum Processor” (June 2, 2026)',
@@ -160,24 +220,44 @@ const SOURCES = [
     note: 'AI-assisted materials/fabrication/measurement, microsecond operations, ~1/100 mm qubits, 2029 roadmap.',
   },
   {
+    title: 'Microsoft News Center, “Microsoft’s Majorana 2 is here”',
+    href: 'https://news.microsoft.com/quantum-majorana-2/',
+    note: 'Official Majorana 2 photo gallery; Microsoft limits News Center image use to press and industry analysts, so this page links to it rather than reproducing the photos.',
+  },
+  {
     title: 'Aghaee et al., “20 Second Parity Lifetime in an InAs–Pb Tetron Device,” arXiv:2606.03884 (2026)',
     href: 'https://arxiv.org/abs/2606.03884',
-    note: 'Technical paper: Z-parity lifetime ~20 s (22 ± 1 s), >1,000× vs 1–12 ms; preprint at launch.',
+    note: 'Microsoft-authored preprint: four-tetron array, parity measurements on one tetron nanowire, and a reported ~20 s parity lifetime.',
   },
   {
-    title: 'IEEE Spectrum, “Not Everyone Is Convinced by Microsoft’s Topological Qubits” (May 2025)',
-    href: 'https://spectrum.ieee.org/topological-qubit',
-    note: 'Topological qubit explanation, 2018 retraction, unresolved evidence, “concept chip” caveat.',
+    title: 'Alain Oezratty, “Inside Microsoft Majorana 1” (2025)',
+    href: 'https://www.oezratty.net/wordpress/2025/inside-microsoft-majorana-1/',
+    note: 'Independent technical context on tetrons, parity readout, measurement-based operations, and open questions; interpretations are cross-checked against the research papers.',
   },
   {
-    title: 'Post Quantum, “Microsoft’s Majorana 2 Chip Achieves 20-Second Parity Lifetime — But the Topological Qubit Debate Rages On” (2026)',
-    href: 'https://postquantum.com/industry-news/microsoft-majorana-2-analysis/',
-    note: 'What the Majorana 2 paper does/does not show: Z-only data, no X/gates/entanglement, no peer review, open topological interpretation.',
+    title: 'Microsoft Azure Quantum et al., “Interferometric single-shot parity measurement in InAs–Al hybrid devices,” Nature 638 (2025)',
+    href: 'https://www.nature.com/articles/s41586-024-08445-2',
+    note: 'Peer-reviewed Majorana 1 device-characterization paper; its measurements do not by themselves establish that the states are topological.',
+  },
+  {
+    title: 'APS Physics, “Experts Weigh in on Microsoft’s Topological Qubit Claim” (March 10, 2025)',
+    href: 'https://physics.aps.org/articles/v18/57',
+    note: 'Independent coverage of the Nature paper’s stated limits and the continuing debate about evidence for Majorana zero modes.',
   },
   {
     title: 'Wikimedia Commons, “IBM Q system (Fraunhofer 2).jpg”',
     href: 'https://commons.wikimedia.org/wiki/File:IBM_Q_system_(Fraunhofer_2).jpg',
-    note: 'IBM Research photo, CC BY 2.0; used for the hero and layer 01, cropped for layout.',
+    note: 'IBM Research photo, CC BY 2.0; used for the hero and the opening frame, cropped for layout.',
+  },
+  {
+    title: 'Wikimedia Commons, "Dilution Refrigerator (39016294284).jpg"',
+    href: 'https://commons.wikimedia.org/wiki/File:Dilution_Refrigerator_(39016294284).jpg',
+    note: 'Inside of a dilution refrigerator at UCL; UCL Mathematical & Physical Sciences, CC BY 2.0; used for the cryostat and closer cooling-stage views.',
+  },
+  {
+    title: 'Wikimedia Commons, "A quantum simulator based on 11 superconducting qubits.png"',
+    href: 'https://commons.wikimedia.org/wiki/File:A_quantum_simulator_based_on_11_superconducting_qubits.png',
+    note: 'SEM image of an 11-transmon superconducting qubit chip; FMNLab, CC BY 4.0; used for the processor and magnified circuit views.',
   },
 ];
 
@@ -265,7 +345,7 @@ function CryostatVisual() {
           ~300 K
         </text>
         <text x="145" y="127" fill="#93a1b7" fontSize="11">
-          top plate / still
+        room-temperature flange
         </text>
 
         <ellipse cx="400" cy="180" rx="252" ry="39" fill="#1b2334" stroke="#7f8ea8" strokeWidth="2" />
@@ -666,7 +746,7 @@ function TetronDiagram() {
         <circle cx="640" cy="270" r="7" />
       </g>
       <text x="380" y="108" textAnchor="middle" fill="#fcd34d" fontSize="12" fontWeight="900">
-        MAJORANA ZERO MODES AT THE WIRE ENDS
+        PROPOSED MAJORANA ZERO MODES AT THE WIRE ENDS
       </text>
 
       <text x="380" y="218" textAnchor="middle" fill="#bae6fd" fontSize="12">
@@ -728,16 +808,258 @@ function VisualLayer({ id }: { id: LayerId }) {
   }
 }
 
+const STATIC_HARDWARE_PHOTOS: Record<
+  LayerId,
+  { src: string; caption: string; objectPosition: string; scale: number; transformOrigin: string }
+> = {
+  system: {
+    src: '/images/ibm-quantum-system-one.jpg',
+    caption: 'Actual system photo · IBM Quantum System One',
+    objectPosition: '50% 50%',
+    scale: 1,
+    transformOrigin: '50% 50%',
+  },
+  cryostat: {
+    src: '/images/dilution-refrigerator.jpg',
+    caption: 'Actual refrigerator photo · UCL',
+    objectPosition: '50% 32%',
+    scale: 1.4,
+    transformOrigin: '50% 50%',
+  },
+  dilution: {
+    src: '/images/dilution-refrigerator.jpg',
+    caption: 'Same real refrigerator · closer cooling-stage view',
+    objectPosition: '50% 68%',
+    scale: 1.9,
+    transformOrigin: '50% 68%',
+  },
+  chip: {
+    src: '/images/quantum-chip-11qubits.jpg',
+    caption: 'Actual SEM micrograph · 11-qubit processor chip',
+    objectPosition: '50% 50%',
+    scale: 1.4,
+    transformOrigin: '50% 50%',
+  },
+  qubit: {
+    src: '/images/quantum-chip-11qubits.jpg',
+    caption: 'Magnified real chip micrograph · quantum state is not photographed',
+    objectPosition: '50% 48%',
+    scale: 2.5,
+    transformOrigin: '50% 48%',
+  },
+};
+
+function StaticHardwarePhoto({ id }: { id: LayerId }) {
+  const photo = STATIC_HARDWARE_PHOTOS[id];
+
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-[#07090F]">
+      <img
+        src={photo.src}
+        alt=""
+        className="h-full w-full object-cover"
+        style={{
+          objectPosition: photo.objectPosition,
+          transform: `scale(${photo.scale})`,
+          transformOrigin: photo.transformOrigin,
+        }}
+      />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20" />
+      <div className="absolute bottom-8 left-4 rounded-full border border-white/20 bg-black/70 px-3 py-1 text-[9px] font-bold text-white">
+        {photo.caption}
+      </div>
+      {id !== 'system' && (
+        <details className="absolute right-4 top-14 z-30">
+          <summary className="cursor-pointer rounded-full border border-white/20 bg-black/70 px-3 py-1 text-[10px] font-bold text-white">
+            Show explanatory schematic
+          </summary>
+          <div className="relative mt-2 h-56 w-[min(80vw,420px)] overflow-hidden rounded-xl border border-white/20 bg-black/90">
+            <VisualLayer id={id} />
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function ExplodedStage({
+  active,
+}: {
+  active: number;
+}) {
+  return (
+    <div className="absolute inset-0" aria-hidden="true">
+      <motion.img
+        src="/images/ibm-quantum-system-one.jpg"
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover"
+        initial={false}
+        animate={{ opacity: active === 0 ? 1 : 0, scale: active === 0 ? 1 : 1.15 }}
+        transition={{ duration: 0.6, ease: 'easeInOut' }}
+        loading="eager"
+        decoding="async"
+      />
+      <motion.img
+        src="/images/dilution-refrigerator.jpg"
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover object-[center_32%]"
+        initial={false}
+        animate={{ opacity: active === 1 ? 1 : 0, scale: active === 1 ? 1.4 : 1.55 }}
+        transition={{ duration: 0.6, ease: 'easeInOut' }}
+        style={{ transformOrigin: '50% 50%' }}
+        loading="lazy"
+        decoding="async"
+      />
+      <motion.img
+        src="/images/dilution-refrigerator.jpg"
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover object-[center_68%]"
+        initial={false}
+        animate={{ opacity: active === 2 ? 1 : 0, scale: active === 2 ? 1.9 : 2 }}
+        transition={{ duration: 0.6, ease: 'easeInOut' }}
+        style={{ transformOrigin: '50% 68%' }}
+        loading="lazy"
+        decoding="async"
+      />
+      <motion.img
+        src="/images/quantum-chip-11qubits.jpg"
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover"
+        initial={false}
+        animate={{ opacity: active === 3 ? 1 : 0, scale: active === 3 ? 1.4 : 1.85 }}
+        transition={{ duration: 0.6, ease: 'easeInOut' }}
+        loading="lazy"
+        decoding="async"
+      />
+      <motion.img
+        src="/images/quantum-chip-11qubits.jpg"
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover object-[center_48%]"
+        initial={false}
+        animate={{ opacity: active === 4 ? 1 : 0, scale: active === 4 ? 2.5 : 3.2 }}
+        transition={{ duration: 0.6, ease: 'easeInOut' }}
+        style={{ transformOrigin: '50% 48%' }}
+        loading="lazy"
+        decoding="async"
+      />
+      <motion.div
+        initial={false}
+        animate={{ y: active === 0 ? 0 : -80, opacity: active === 0 ? 1 : 0 }}
+        transition={{ duration: 0.45, ease: 'easeInOut' }}
+        className="absolute inset-x-5 bottom-5 z-20 rounded-2xl border border-white/20 bg-black/80 p-3 text-white backdrop-blur-md"
+      >
+        <p className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
+          Real hardware · representative layers
+        </p>
+        <p className="mt-1 text-xs font-bold sm:text-sm">
+          Follow the photos inward: system → refrigerator → processor micrograph.
+        </p>
+      </motion.div>
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/35" />
+    </div>
+  );
+}
+
+function MajoranaPhotoPanel({ variant }: { variant: MajoranaVariant }) {
+  const details = MAJORANA_DETAILS[variant];
+
+  return (
+    <div
+      data-testid="majorana-photo-panel"
+      className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"
+    >
+      <figure className="overflow-hidden rounded-2xl border border-[var(--sage-border)] bg-black">
+        <div className="flex h-[min(58vh,520px)] min-h-[300px] items-center justify-center">
+          {variant === '1' ? (
+            <img
+              src="/images/majorana-1-microsoft-eurekalert.jpg"
+              alt="Microsoft's Majorana 1 processor package photographed on a laboratory bench."
+              className="max-h-full max-w-full object-contain"
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_50%_35%,#263148,#07090F_70%)] p-6 text-center text-white">
+              <Microscope size={32} className="text-teal-300" aria-hidden="true" />
+              <p className="text-lg font-black">Majorana 2 photo gallery</p>
+              <p className="max-w-sm text-xs leading-relaxed text-white/75">
+                Microsoft provides official chip photographs, but its News Center image guidance
+                limits their use to press and industry analysts. Open the source gallery to view them.
+              </p>
+              <a
+                href="https://news.microsoft.com/quantum-majorana-2/"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold transition hover:bg-white/20"
+              >
+                View Microsoft photos <ExternalLink size={13} />
+              </a>
+            </div>
+          )}
+        </div>
+        <figcaption className="border-t border-white/10 p-3 text-[10px] leading-relaxed text-white/75">
+          {variant === '1' ? (
+            <>
+              Photo: Microsoft via{' '}
+              <a
+                href="https://www.eurekalert.org/multimedia/1061393"
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2"
+              >
+                EurekAlert
+              </a>
+              {' · CC BY-NC-ND · reproduced unchanged for noncommercial use.'}
+            </>
+          ) : (
+            <>
+              The Microsoft photo gallery is linked, not reproduced, because its image-use
+              guidance restricts reuse to press and industry analysts.
+            </>
+          )}
+        </figcaption>
+      </figure>
+
+      <div className="space-y-3">
+        <div className="rounded-2xl border border-[var(--sage-border)] bg-[var(--sage-card-alt)] p-4">
+          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-violet-700 dark:text-violet-300">
+            How the device works
+          </p>
+          <p className="mt-1 text-xs leading-relaxed opacity-80">
+            {variant === '1'
+              ? 'The research describes a tetron that would encode information in the shared parity of four separated wire-end modes. The observed parity-readout result is distinct from proving those modes are topological.'
+              : 'The 2026 paper studies an InAs–Pb tetron device: gates and quantum dots tune the nanowire, while a parity-sensitive quantum-capacitance signal is measured with radio-frequency techniques.'}
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {details.map((detail) => (
+            <article
+              key={detail.kicker}
+              className="rounded-2xl border border-[var(--sage-border)] bg-[var(--sage-card-alt)] p-4"
+            >
+              <p className="text-[10px] font-black uppercase tracking-wider opacity-65">
+                {detail.kicker}
+              </p>
+              <h4 className="mt-1 text-sm font-black">{detail.title}</h4>
+              <p className="mt-2 text-xs leading-relaxed opacity-80">{detail.body}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId) => void }) {
   const [active, setActive] = useState(0);
+  const [majoranaVariant, setMajoranaVariant] = useState<MajoranaVariant>('1');
   const sectionRef = useRef<HTMLElement | null>(null);
   const chapterRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = Boolean(useReducedMotion());
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ['start start', 'end end'],
+    offset: ['start start', 'end start'],
   });
-  const zoom = useTransform(scrollYProgress, [0, 1], [1, reduceMotion ? 1 : 1.08]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -764,6 +1086,18 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
       behavior: reduceMotion ? 'auto' : 'smooth',
       block: 'center',
     });
+  };
+
+  const scrollToId = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({
+      behavior: reduceMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  };
+
+  const scrollToMajorana = (variant: MajoranaVariant) => {
+    setMajoranaVariant(variant);
+    scrollToId('majorana-explorer');
   };
 
   return (
@@ -798,20 +1132,23 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
               Majorana 2, a different route to a quantum processor.
             </p>
             <div className="flex flex-wrap gap-3">
-              <a
-                href="#tour"
+              <button
+                type="button"
+                onClick={() => scrollToId('tour')}
                 className="btn-sage inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm"
               >
                 Start the zoom tour
                 <ChevronDown size={16} />
-              </a>
-              <a
-                href="#majorana"
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToId('majorana-explorer')}
+                aria-controls="majorana-explorer"
                 className="inline-flex items-center gap-2 rounded-full border border-violet-400/40 bg-violet-500/10 px-5 py-3 text-sm font-bold text-violet-700 transition hover:bg-violet-500/20 dark:text-violet-300"
               >
-                Jump to Majorana 1 & 2
+                Explore Majorana 1 & 2
                 <GitBranch size={16} />
-              </a>
+              </button>
             </div>
           </div>
 
@@ -957,9 +1294,12 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
               Zoom from the room to the qubit
             </h2>
             <p className="mt-1 max-w-3xl text-sm opacity-75">
-              On desktop, the visual stays fixed while the notes scroll. On mobile, the
-              panels stack. Each layer names what the part is, what it does, and what it is
-              like in a normal computer.
+              Follow credited photos from a complete system into an open refrigerator,
+              then zoom into cooling hardware and a real processor micrograph. The photos
+              show different systems, not one continuous teardown; the last image is a
+              magnified chip micrograph, not a photograph of a qubit&apos;s quantum state.
+              Each layer explains the part, its job, and a careful classical-computer
+              analogy.
             </p>
           </div>
           <div className="text-right">
@@ -971,24 +1311,33 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
         </header>
 
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
-          <div className="space-y-3 lg:sticky lg:top-6 lg:self-start">
-            <div className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-[#07090F] shadow-2xl">
+          <div className="sticky top-16 z-10 self-start lg:top-20">
+            <div
+              data-testid="quantum-tour-stage"
+              className="relative h-[min(58vh,520px)] min-h-[300px] overflow-hidden rounded-[2rem] border border-white/15 bg-[#07090F] shadow-2xl"
+            >
               <motion.div
-                style={{ scale: zoom }}
+                initial={false}
+                animate={{ scale: 1 + active * 0.015 }}
+                transition={{ duration: 0.6, ease: 'easeInOut' }}
                 className="absolute inset-0 will-change-transform"
+                aria-hidden="true"
               >
-                {LAYERS.map((layer, index) => (
-                  <div
-                    key={layer.id}
-                    aria-hidden={active !== index}
-                    className={`absolute inset-0 transition-opacity duration-700 ${
-                      active === index ? 'opacity-100' : 'pointer-events-none opacity-0'
-                    }`}
-                  >
-                    <VisualLayer id={layer.id} />
+                {reduceMotion ? (
+                  <div className="absolute inset-0">
+                    <StaticHardwarePhoto id={LAYERS[active].id} />
                   </div>
-                ))}
+                ) : (
+                  <ExplodedStage
+                    active={active}
+                  />
+                )}
               </motion.div>
+              {!reduceMotion && (
+                <div className="absolute inset-x-4 bottom-7 z-20 rounded-full border border-white/20 bg-black/70 px-3 py-1 text-[9px] font-bold text-white backdrop-blur-md">
+                  {STATIC_HARDWARE_PHOTOS[LAYERS[active].id].caption}
+                </div>
+              )}
               <div className="absolute left-4 top-4 rounded-full border border-white/20 bg-black/55 px-3 py-1 text-[9px] font-black uppercase tracking-[0.16em] text-white/90 backdrop-blur-md">
                 Live view · Layer {active + 1}
               </div>
@@ -1020,6 +1369,12 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
                 Next
               </button>
             </div>
+            <p className="px-1 text-[10px] leading-relaxed opacity-60">
+              Photographs: IBM Research (CC BY 2.0), UCL Mathematical &amp; Physical
+              Sciences (CC BY 2.0), and FMNLab (CC BY 4.0), via Wikimedia Commons. The
+              final close-up magnifies a real chip micrograph; quantum state itself is
+              not photographed.
+            </p>
           </div>
 
           <div className="space-y-4">
@@ -1086,6 +1441,25 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
             Majorana zero modes.
           </p>
 
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => scrollToMajorana('1')}
+              aria-controls="majorana-explorer"
+              className="rounded-full border border-violet-400/40 bg-violet-500/10 px-4 py-2 text-xs font-bold text-violet-700 transition hover:bg-violet-500/20 dark:text-violet-300"
+            >
+              View Majorana 1
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToMajorana('2')}
+              aria-controls="majorana-explorer"
+              className="rounded-full border border-teal-400/40 bg-teal-500/10 px-4 py-2 text-xs font-bold text-teal-700 transition hover:bg-teal-500/20 dark:text-teal-300"
+            >
+              View Majorana 2
+            </button>
+          </div>
+
           <div className="mt-5 grid gap-3 lg:grid-cols-2">
             <article className="rounded-2xl border border-violet-400/30 bg-violet-500/10 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1096,21 +1470,20 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
                   Announced Feb 19, 2025
                 </span>
               </div>
-              <h3 className="mt-2 text-lg font-black">Eight topological qubits on a path to a million</h3>
+              <h3 className="mt-2 text-lg font-black">Eight announced devices; million-scale design goal</h3>
               <p className="mt-2 text-xs leading-relaxed opacity-85">
-                Microsoft described Majorana 1 as the first QPU powered by a Topological Core,
-                with eight topological qubits on a chip designed to scale to one million. It
-                uses indium arsenide (semiconductor) and aluminum (superconductor), and a
-                gate-defined device called a tetron. Control is measurement-based: digital
-                pulses connect/disconnect quantum dots, and microwave reflectometry reads
-                parity. Microsoft is pursuing a fault-tolerant prototype through DARPA&apos;s
-                US2QC program.
+                Microsoft describes Majorana 1 as a topological-core processor with eight
+                qubits and a design intended to scale to one million. It uses indium arsenide
+                (semiconductor) and aluminum (superconductor) in gate-defined tetron devices.
+                The company describes measurement-based control using digital pulses and
+                parity readout. The million-qubit figure is an architectural goal, not a
+                demonstrated scale.
               </p>
               <ul className="mt-3 grid gap-1.5 text-[11px] leading-relaxed opacity-80">
                 <li>• Topoconductor / topological superconductivity; Majorana zero modes at wire ends.</li>
-                <li>• 8 qubits demonstrated; chip designed for ~1 million.</li>
+                <li>• Eight qubits announced by Microsoft; chip design target ~1 million.</li>
                 <li>• Measurement-based control and single-shot parity readout.</li>
-                <li>• Status: company claim under scrutiny; the 2025 Nature paper did not by itself prove the states are topological.</li>
+                <li>• The 2025 Nature paper characterized parity measurement; it did not establish that the states are topological.</li>
               </ul>
             </article>
 
@@ -1123,21 +1496,20 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
                   Announced Jun 2, 2026
                 </span>
               </div>
-              <h3 className="mt-2 text-lg font-black">A longer-lived InAs–Pb tetron, with a 2029 target</h3>
+              <h3 className="mt-2 text-lg font-black">Four-tetron array; longer reported parity lifetime</h3>
               <p className="mt-2 text-xs leading-relaxed opacity-85">
-                Majorana 2 replaces aluminum with lead as the superconductor and updates the
-                semiconductor stack to indium arsenide / indium arsenide antimonide. Microsoft
-                reports a mean Z-parity lifetime above 20 seconds (the technical paper reports
-                22 ± 1 s), versus 1–12 ms for Majorana 1—more than 1,000× improvement. The
-                topological gap is reported as more than double; operations are ~1 microsecond;
-                qubits are ~1/100 mm. The company is aiming for a scalable quantum computer by
-                2029 and continues DARPA benchmarking.
+                The Microsoft-authored 2026 preprint describes an InAs/InAsSb–lead material
+                stack and a four-tetron array. It reports a mean Z-parity switching time of
+                22 ± 1 seconds, compared with 1–12 milliseconds in earlier aluminum devices.
+                This is a parity measurement in a device—not a demonstrated logical qubit,
+                entangling gate set, or independently confirmed topological phase. The larger
+                gap and 2029 roadmap are Microsoft-reported claims and targets.
               </p>
               <ul className="mt-3 grid gap-1.5 text-[11px] leading-relaxed opacity-80">
                 <li>• Lead superconductor; larger parent gap; &gt;2× topological gap in Microsoft&apos;s reported results.</li>
-                <li>• &gt;20 s mean Z-parity lifetime (22 ± 1 s) vs 1–12 ms; some instances exceed a minute.</li>
-                <li>• Multi-tetron device; a four-tetron array was used for the published demonstration (some reporting describes a 12-qubit chip).</li>
-                <li>• AI-assisted materials/fabrication/measurement; paper is a preprint at launch, not peer-reviewed.</li>
+                <li>• Preprint reports a 22 ± 1 s mean parity switching time; some measurements exceed a minute.</li>
+                <li>• Four-tetron array in the preprint; reported measurements focus on one tetron nanowire.</li>
+                <li>• AI-assisted materials/fabrication/measurement and the 2029 target are Microsoft statements.</li>
               </ul>
             </article>
           </div>
@@ -1173,11 +1545,10 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
                 <div>
                   <h3 className="text-lg font-black">What Microsoft reports</h3>
                   <p className="mt-1 text-xs leading-relaxed opacity-85">
-                    A materials improvement that produces a much longer parity lifetime. The
-                    Z-parity lifetime is the time an even/odd parity state survives before a
-                    stray quasiparticle flips it. Microsoft says the result is more than 1,000×
-                    better than Majorana 1, with microsecond operations and a topological gap
-                    more than double.
+                    The Microsoft-authored preprint reports longer-lived parity in an InAs/InAsSb–lead
+                    device. A parity lifetime measures how long the measured even/odd parity
+                    remains stable; it is not, on its own, a benchmark of a logical qubit.
+                    The reported gap comparison and operation times are company-reported.
                   </p>
                 </div>
               </div>
@@ -1190,11 +1561,11 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
                 <div>
                   <h3 className="text-lg font-black">What remains open</h3>
                   <p className="mt-1 text-xs leading-relaxed opacity-85">
-                    The 2026 paper reports a Z-parity lifetime in a tetron; it does not show
-                    X measurements, quantum gates, entanglement, or a logical qubit. The
-                    topological interpretation is still contested, and independent replication
-                    is needed. A long parity lifetime is not the same as a full logical qubit,
-                    and a 2029 roadmap is a target, not a guarantee.
+                    The 2026 preprint reports Z-parity measurements; it does not demonstrate
+                    a complete logical qubit or an entangling gate set. The topological
+                    interpretation still needs independent verification. A long parity
+                    lifetime is not the same as a full logical qubit, and a 2029 roadmap is
+                    a target, not a guarantee.
                   </p>
                 </div>
               </div>
@@ -1204,11 +1575,11 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
                 Research note
               </p>
               <p className="mt-1">
-                The Majorana 2 technical paper was posted on arXiv and Microsoft&apos;s site in
-                June 2026 and had not been peer-reviewed at launch. The Majorana 1 work was
-                peer-reviewed, but independent physicists questioned whether its data
-                demonstrate Majorana zero modes; Microsoft disputed that interpretation. This
-                page labels company claims and keeps the verification question visible.
+                The Majorana 2 technical paper is available as a Microsoft-authored arXiv
+                preprint. The Majorana 1 parity-measurement paper was peer-reviewed, but
+                Nature&apos;s review record and independent physicists questioned whether its
+                results demonstrate Majorana zero modes; Microsoft has argued for its
+                interpretation. This page separates the measured results from those claims.
               </p>
             </div>
           </div>
@@ -1244,8 +1615,8 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
                 </tr>
                 <tr className="border-b border-[var(--sage-border)]">
                   <td className="py-3 pr-3 font-bold">Qubits / scale</td>
-                  <td className="py-3 pr-3">8 topological qubits on a chip designed for ~1 million</td>
-                  <td className="py-3">Multi-tetron device; four-tetron array in the published demonstration (some reporting says 12 qubits)</td>
+                  <td className="py-3 pr-3">Eight qubits announced by Microsoft; ~1 million design target</td>
+                  <td className="py-3">Four-tetron array in the Microsoft-authored preprint</td>
                 </tr>
                 <tr className="border-b border-[var(--sage-border)]">
                   <td className="py-3 pr-3 font-bold">Superconductor</td>
@@ -1264,25 +1635,72 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
                 </tr>
                 <tr className="border-b border-[var(--sage-border)]">
                   <td className="py-3 pr-3 font-bold">Topology / gap</td>
-                  <td className="py-3 pr-3">Topological qubit; tetron; topological gap</td>
-                  <td className="py-3">Larger topological gap (&gt;2× reported); ~70 µeV top quintile vs ~30 µeV</td>
+                  <td className="py-3 pr-3">Company describes a topological core; evidence remains contested</td>
+                  <td className="py-3">Larger gap reported by Microsoft; independent interpretation remains open</td>
                 </tr>
                 <tr className="border-b border-[var(--sage-border)]">
                   <td className="py-3 pr-3 font-bold">Control / readout</td>
                   <td className="py-3 pr-3">Measurement-based; digital pulses + microwave reflectometry</td>
-                  <td className="py-3">Same measurement-based approach; magic-state preparation mentioned</td>
+                  <td className="py-3">Measurement-based approach described by Microsoft; full gate set not demonstrated</td>
                 </tr>
                 <tr className="border-b border-[var(--sage-border)]">
                   <td className="py-3 pr-3 font-bold">Status / caveat</td>
-                  <td className="py-3 pr-3">DARPA US2QC final phase; Nature paper did not by itself prove topological states; independent debate</td>
-                  <td className="py-3">Preprint at launch; Z-only parity lifetime; no X/gates/entanglement in the paper; independent verification open; 2029 target</td>
+                  <td className="py-3 pr-3">Nature paper characterized parity measurement, not proof of topological states</td>
+                  <td className="py-3">Parity results in a preprint; no complete logical qubit demonstrated; 2029 is a target</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div id="majorana-explorer" className="sage-card scroll-mt-28 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-violet-700 dark:text-violet-300">
+                Processor photo & research notes
+              </p>
+              <h3 className="mt-1 text-xl font-black sm:text-2xl">
+                Majorana 1 and Majorana 2
+              </h3>
+              <p className="mt-1 max-w-3xl text-xs leading-relaxed opacity-80">
+                This view has no scroll-driven chip animation. Majorana 1&apos;s photo is
+                reproduced unchanged under its noncommercial license. Microsoft&apos;s
+                Majorana 2 photo gallery is linked rather than copied because its image
+                guidance limits reuse to press and industry analysts. Use the tabs to read
+                the research-based device explanations.
+              </p>
+            </div>
+            <div className="flex rounded-full border border-[var(--sage-border)] bg-[var(--sage-card-alt)] p-1">
+              <button
+                type="button"
+                onClick={() => setMajoranaVariant('1')}
+                aria-pressed={majoranaVariant === '1'}
+                className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
+                  majoranaVariant === '1'
+                    ? 'bg-violet-500/20 text-violet-700 dark:text-violet-300'
+                    : 'opacity-70 hover:opacity-100'
+                }`}
+              >
+                Majorana 1
+              </button>
+              <button
+                type="button"
+                onClick={() => setMajoranaVariant('2')}
+                aria-pressed={majoranaVariant === '2'}
+                className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
+                  majoranaVariant === '2'
+                    ? 'bg-violet-500/20 text-violet-700 dark:text-violet-300'
+                    : 'opacity-70 hover:opacity-100'
+                }`}
+              >
+                Majorana 2
+              </button>
+            </div>
+          </div>
+          <MajoranaPhotoPanel key={majoranaVariant} variant={majoranaVariant} />
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-[0.95fr_1.05fr]">
           <div className="sage-card p-5">
             <h3 className="text-xl font-black">What would count as proof?</h3>
             <ul className="mt-3 grid gap-2 text-sm leading-relaxed opacity-85">
@@ -1305,9 +1723,9 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
               lifetime headlines.
             </p>
             <div className="mt-3 rounded-2xl border border-[var(--sage-border)] bg-[var(--sage-card-alt)] p-3 text-sm leading-relaxed">
-              <span className="font-black">Bottom line:</span> Majorana 1 and 2 are real
-              devices and real materials-science results. Whether they are topological qubits
-              is still the open question.
+              <span className="font-black">Bottom line:</span> Microsoft has reported real devices and materials-science results for Majorana
+              1 and 2. Whether the relevant states are topological qubits remains an open
+              question.
             </div>
           </div>
         </div>
@@ -1344,10 +1762,17 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
           ))}
         </ol>
         <p className="mt-4 text-[10px] leading-relaxed opacity-60">
-          Image credit: “IBM Q system (Fraunhofer 2).jpg” by IBM Research, via Wikimedia
-          Commons, licensed CC BY 2.0. Cropped for layout. The image is an example of a
-          commercial superconducting quantum computer, not a schematic of Microsoft&apos;s
-          Majorana devices.
+          Image credits: “IBM Q system (Fraunhofer 2).jpg” by IBM Research, CC BY 2.0,
+          via Wikimedia Commons. “Dilution Refrigerator (39016294284).jpg” by UCL
+          Mathematical &amp; Physical Sciences, CC BY 2.0, via Wikimedia Commons. “A
+          quantum simulator based on 11 superconducting qubits.png” by FMNLab, CC BY 4.0,
+          via Wikimedia Commons. The dilution-refrigerator photo is shown at two
+          magnifications, and the SEM image supplies the processor and close-up layers.
+          Those images are zoomed/cropped for layout. The Majorana 1 photograph by
+          Microsoft, via EurekAlert, is CC BY-NC-ND and is reproduced unchanged for
+          noncommercial use. Microsoft&apos;s Majorana 2 photo gallery and paper figures are
+          linked but not reproduced; the image-use guidance restricts the gallery to press
+          and industry analysts.
         </p>
       </section>
     </div>
