@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { SectionDetails } from './SectionDetails';
+import { QuantumComputerExplorer } from './QuantumComputerExplorer';
 import type { PageId } from './HomeDashboard';
 
 type LayerId = 'system' | 'cryostat' | 'dilution' | 'chip' | 'qubit';
@@ -1050,7 +1051,17 @@ function MajoranaPhotoPanel({ variant }: { variant: MajoranaVariant }) {
   );
 }
 
-export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId) => void }) {
+export function QuantumComputerView({
+  onNavigate,
+  completedLessons = [],
+  onCompleteLesson,
+  onNavigateToNoise,
+}: {
+  onNavigate: (page: PageId) => void;
+  completedLessons?: string[];
+  onCompleteLesson?: (lessonId: string) => void;
+  onNavigateToNoise?: () => void;
+}) {
   const [active, setActive] = useState(0);
   const [majoranaVariant, setMajoranaVariant] = useState<MajoranaVariant>('1');
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -1422,6 +1433,14 @@ export function QuantumComputerView({ onNavigate }: { onNavigate: (page: PageId)
             ))}
           </div>
         </div>
+      </section>
+
+      <section id="inside-qpu" className="scroll-mt-28 space-y-4">
+        <QuantumComputerExplorer
+          completedLessons={completedLessons}
+          onCompleteLesson={onCompleteLesson}
+          onNavigateToNoise={onNavigateToNoise}
+        />
       </section>
 
       <section id="majorana" className="scroll-mt-28 space-y-4">

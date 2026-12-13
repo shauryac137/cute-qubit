@@ -1057,7 +1057,14 @@ export function App() {
                                           </Suspense>
                                         )}
 
-                                        {page === 'quantum-computer' && <QuantumComputerView onNavigate={setPage} />}
+                                        {page === 'quantum-computer' && (
+                                              <QuantumComputerView
+                                                onNavigate={setPage}
+                                                completedLessons={progress.completedLessons}
+                                                onCompleteLesson={handleCompleteLesson}
+                                                onNavigateToNoise={() => setPage('noise')}
+                                              />
+                                            )}
 
                     {page === 'bloch' && (
                       <div className="space-y-5">
