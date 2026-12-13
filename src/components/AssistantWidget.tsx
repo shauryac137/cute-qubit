@@ -24,8 +24,9 @@ type PageId =
   | 'courses'
   | 'auth'
   | 'admin'
-  | 'learn'
-  | 'bloch'
+    | 'learn'
+    | 'quantum-computer'
+    | 'bloch'
   | 'circuit'
   | 'entanglement'
   | 'algorithms'
@@ -61,6 +62,7 @@ const PAGE_ALIASES: Partial<Record<PageId, string[]>> = {
   home: ['home', 'dashboard', 'start', 'landing'],
   courses: ['courses', 'course catalog', 'shop', 'pricing', 'enroll'],
   learn: ['learn', 'lessons', 'course book', 'reading'],
+  'quantum-computer': ['quantum computer', 'inside quantum', 'inside the quantum computer', 'qc', 'hardware', 'cryostat', 'majorana'],
   bloch: ['bloch', 'bloch sphere', 'block sphere', 'blog sphere', 'bloke sphere', 'blox', 'bloxfrvr', 'sphere', 'state visualiser', 'state visualizer'],
   circuit: ['circuit', 'circuit lab', 'build', 'quantum circuit', 'canvas'],
   entanglement: ['entanglement', 'bell', 'bell state', 'link'],
@@ -80,7 +82,8 @@ const PAGE_IDS: PageId[] = [
   'auth',
   'admin',
   'learn',
-  'bloch',
+    'quantum-computer',
+    'bloch',
   'circuit',
   'entanglement',
   'algorithms',

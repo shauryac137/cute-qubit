@@ -4,8 +4,11 @@
     <loc>https://your-vercel-project.vercel.app/</loc>
   </url>
   <url>
-    <loc>https://your-vercel-project.vercel.app/privacy-policy</loc>
-  </url>
+      <loc>https://your-vercel-project.vercel.app/quantum-computer</loc>
+    </url>
+    <url>
+      <loc>https://your-vercel-project.vercel.app/privacy-policy</loc>
+    </url>
   <url>
     <loc>https://your-vercel-project.vercel.app/terms-and-conditions</loc>
   </url>

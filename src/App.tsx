@@ -9,7 +9,8 @@ import {
   Home,
   Link2,
   MessageSquare,
-  Moon,
+    Microscope,
+    Moon,
     Newspaper,
       Search,
     Settings,
@@ -43,6 +44,7 @@ import { NewsView } from './components/NewsView';
 import { ProbabilityChart } from './components/ProbabilityChart';
 import { ProgressBar } from './components/ProgressBar';
 import { ProgressView } from './components/ProgressView';
+import { QuantumComputerView } from './components/QuantumComputerView';
 import { QubiMascot } from './components/QubiMascot';
 import { SettingsView } from './components/SettingsView';
 import { SectionDetails } from './components/SectionDetails';
@@ -102,7 +104,8 @@ const PAGE_IDS = [
   'auth',
   'admin',
   'learn',
-  'bloch',
+    'quantum-computer',
+    'bloch',
   'circuit',
   'entanglement',
   'algorithms',
@@ -121,6 +124,7 @@ const PAGE_IDS = [
 const CLEAN_ROUTE_PATHS: Partial<Record<PageId, string>> = {
   privacy: '/privacy-policy',
   terms: '/terms-and-conditions',
+  'quantum-computer': '/quantum-computer',
   'not-found': '/404',
 };
 
@@ -136,10 +140,15 @@ const PAGE_SEO: Partial<Record<PageId, { title: string; description: string; pat
     path: '/',
   },
   learn: {
-    title: 'Interactive Quantum Lessons | Cute Qubit',
-    description: 'Learn superposition, entanglement, interference, and measurement through interactive quantum lessons.',
-    path: '/',
-  },
+      title: 'Interactive Quantum Lessons | Cute Qubit',
+      description: 'Learn superposition, entanglement, interference, and measurement through interactive quantum lessons.',
+      path: '/',
+    },
+    'quantum-computer': {
+      title: 'Inside a Quantum Computer: Cryostat to Qubit | Cute Qubit',
+      description: 'Zoom from a real quantum computer system into its cryostat, dilution refrigerator, processor chip, and qubit, with a classical-computer analogy for every part. Then explore Microsoft Majorana 1 and Majorana 2.',
+      path: '/quantum-computer',
+    },
   bloch: {
     title: 'Bloch Sphere Explorer | Cute Qubit',
     description: 'Explore qubit states, rotations, and quantum gates with an interactive 3D Bloch sphere.',
@@ -276,7 +285,8 @@ function readHashRoute(): { inLanding: boolean; page: PageId } {
     if (path === '/' || path === '/index.html') return { inLanding: true, page: 'home' };
     if (path === '/privacy-policy') return { inLanding: false, page: 'privacy' };
     if (path === '/terms-and-conditions') return { inLanding: false, page: 'terms' };
-    if (path === '/404') return { inLanding: false, page: 'not-found' };
+        if (path === '/quantum-computer') return { inLanding: false, page: 'quantum-computer' };
+        if (path === '/404') return { inLanding: false, page: 'not-found' };
     return { inLanding: false, page: 'not-found' };
   }
   const page = raw.split('?')[0] as PageId;
@@ -652,6 +662,7 @@ export function App() {
         { id: 'home', label: t(lang, 'navHome'), shortLabel: t(lang, 'navHome'), icon: <Home size={17} /> },
         { id: 'courses', label: t(lang, 'navCourses'), shortLabel: t(lang, 'navCourses'), icon: <GraduationCap size={17} /> },
         { id: 'learn', label: t(lang, 'navLearn'), shortLabel: t(lang, 'navLearn'), icon: <BookOpen size={17} /> },
+      { id: 'quantum-computer', label: 'Quantum Computer', shortLabel: 'Inside', icon: <Microscope size={17} /> },
       { id: 'bloch', label: t(lang, 'navBloch'), shortLabel: t(lang, 'navBlochShort'), icon: <Compass size={17} /> },
       { id: 'circuit', label: t(lang, 'navCircuit'), shortLabel: t(lang, 'navCircuitShort'), icon: <Cpu size={17} /> },
       { id: 'entanglement', label: t(lang, 'navEntanglement'), shortLabel: t(lang, 'navEntanglement'), icon: <Link2 size={17} /> },
@@ -714,7 +725,8 @@ export function App() {
             else if (q.includes('settings') || q.includes('preference') || q.includes('theme')) setPage('settings');
             else if (q.includes('glossary') || q.includes('term') || q.includes('tutor') || q.includes('dictionary')) setPage('glossary');
             else if (q.includes('superposition') || q.includes('interference') || q.includes('measure')) setPage('learn');
-            else setPage('glossary');
+                        else if (q.includes('quantum computer') || q.includes('cryostat') || q.includes('majorana') || q.includes('inside quantum')) setPage('quantum-computer');
+                        else setPage('glossary');
     };
 
   const handleAuthenticated = (data: MeResponse) => {
@@ -1064,13 +1076,15 @@ export function App() {
                                                                                                 )}
 
                     {page === 'learn' && (
-                      <Suspense fallback={<div role="status" className="sage-card p-6 text-sm text-[var(--sage-muted)]">Loading interactive lesson…</div>}>
-                        <ScrollLessons
-                          completedLessons={progress.completedLessons}
-                          onCompleteLesson={handleCompleteLesson}
-                        />
-                      </Suspense>
-                    )}
+                                          <Suspense fallback={<div role="status" className="sage-card p-6 text-sm text-[var(--sage-muted)]">Loading interactive lesson…</div>}>
+                                            <ScrollLessons
+                                              completedLessons={progress.completedLessons}
+                                              onCompleteLesson={handleCompleteLesson}
+                                            />
+                                          </Suspense>
+                                        )}
+
+                                        {page === 'quantum-computer' && <QuantumComputerView onNavigate={setPage} />}
 
                     {page === 'bloch' && (
                       <div className="space-y-5">

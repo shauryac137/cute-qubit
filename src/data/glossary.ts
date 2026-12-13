@@ -121,12 +121,36 @@ export const GLOSSARY: GlossaryEntry[] = [
     analogy: 'Listening for the hidden musical rhythm inside a giant number to crack it into factors.',
   },
   {
-    term: 'Qiskit',
-    category: 'Hardware',
-    short: 'An open-source Python toolkit by IBM for writing quantum circuits, simulating them, and running them on real quantum processors.',
-    analogy: 'Like PyTorch or NumPy, but for quantum circuits.',
-  },
-];
+      term: 'Qiskit',
+      category: 'Hardware',
+      short: 'An open-source Python toolkit by IBM for writing quantum circuits, simulating them, and running them on real quantum processors.',
+      analogy: 'Like PyTorch or NumPy, but for quantum circuits.',
+    },
+    {
+      term: 'Cryostat',
+      category: 'Hardware',
+      short: 'The vacuum vessel and nested cold plates that keep superconducting qubits and wiring at millikelvin temperatures.',
+      analogy: 'A giant, multi-stage lab fridge plus a shielded, vacuum-tight housing—not a normal PC cooler.',
+    },
+    {
+      term: 'Dilution refrigerator',
+      category: 'Hardware',
+      short: 'A refrigerator that mixes helium-3 and helium-4 to cool a chip to about 10–20 mK at its mixing chamber.',
+      analogy: 'A lab-scale cryogenic refrigeration plant, like a chain of cold plates, pumps, and condensers.',
+    },
+    {
+      term: 'Majorana zero mode',
+      category: 'Hardware',
+      short: 'A quasiparticle trapped at a defect or end of a topological superconductor that is its own antiparticle; pairs can encode parity-based quantum information.',
+      analogy: 'A knot-like, nonlocal property: harder to change accidentally than a local scratch, but still needs deliberate control.',
+    },
+    {
+      term: 'Topological qubit',
+      category: 'Hardware',
+      short: 'A qubit encoded in a global/topological property, aiming for protection from local noise; Microsoft’s Majorana approaches use Majorana zero modes in tetrons.',
+      analogy: 'A bit stored in the “knot” of the system rather than one fragile local switch.',
+    },
+  ];
 
 export function lookupTerm(term: string): GlossaryEntry | undefined {
   const lower = term.toLowerCase();
