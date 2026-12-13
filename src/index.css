@@ -1,0 +1,262 @@
+@import "tailwindcss";
+
+/* The app toggles data-theme on <html>; bind Tailwind's dark: variants to the
+   app theme so the light/dark palette is consistent (not the OS scheme). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  --sage-bg-1: #dfe8de;
+  --sage-bg-2: #e9f0e7;
+  --sage-card: #f8fbf7;
+  --sage-card-alt: #eff5ee;
+  --sage-border: rgba(31, 90, 74, 0.1);
+  --sage-accent: #1f5a4a;
+  --sage-accent-hover: #174538;
+  --sage-text: #1e2a26;
+  --sage-muted: #5a6e65;
+
+  --font-body: 'Public Sans Variable', system-ui, -apple-system, sans-serif;
+  --font-display: 'Fraunces Variable', 'Public Sans Variable', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --shadow-card: 0 1px 2px rgba(30, 42, 38, 0.04), 0 10px 30px rgba(30, 42, 38, 0.04);
+
+  --lab-bg: #06040c;
+  --lab-panel: #0c0814;
+  --lab-border: rgba(168, 85, 247, 0.22);
+  --violet: #a855f7;
+  --violet-bright: #d8b4fe;
+  --violet-deep: #7e22ce;
+
+  --tint-violet: #e9d5ff;
+  --tint-mint: #dce9e1;
+  --tint-sky: #dff0fb;
+}
+
+[data-theme='dark'] {
+  --sage-bg-1: #08060d;
+  --sage-bg-2: #0c0814;
+  --sage-card: #12101a;
+  --sage-card-alt: #191522;
+  --sage-border: rgba(216, 180, 254, 0.14);
+  --sage-accent: #2a7b66;
+  --sage-accent-hover: #216352;
+  --sage-text: #edf3ef;
+  --sage-muted: #9eb3aa;
+
+  --tint-violet: rgba(168, 85, 247, 0.16);
+  --tint-mint: rgba(126, 224, 194, 0.14);
+  --tint-sky: rgba(223, 240, 251, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background: var(--sage-bg-1);
+  color: var(--sage-text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+p, li {
+  text-wrap: pretty;
+}
+
+.font-mono-code, code, pre {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Sage Cards */
+.sage-card {
+  background: var(--sage-card);
+  border: 1px solid var(--sage-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+/* Selective glass: used for the assistant dock and a few high-value surfaces.
+   The backdrop is deliberately restrained so text stays legible. */
+.glass-dock {
+  background:
+    linear-gradient(145deg, rgba(34, 22, 54, 0.82), rgba(8, 6, 15, 0.94)),
+    radial-gradient(circle at 15% 10%, rgba(168, 85, 247, 0.18), transparent 45%);
+  border: 1px solid rgba(216, 180, 254, 0.28);
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  backdrop-filter: blur(30px) saturate(150%);
+}
+
+.glass-panel {
+  background: color-mix(in srgb, var(--sage-card) 76%, transparent);
+  border-color: color-mix(in srgb, var(--sage-border) 80%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+.sage-card-hover:hover {
+  transform: none;
+  border-color: rgba(31, 90, 74, 0.28);
+  box-shadow: var(--shadow-card);
+}
+
+/* Lab Panels */
+.lab-panel {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--lab-bg);
+  border: 1px solid var(--lab-border);
+  border-radius: var(--radius-card);
+  color: #f4f7fb;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.circuit-subpanel {
+  background: var(--lab-panel);
+  border: 1px solid rgba(168, 85, 247, 0.16);
+  border-radius: 12px;
+}
+
+.violet-text {
+  color: var(--violet-bright);
+}
+
+@keyframes qubiFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+.qubi-float {
+  animation: qubiFloat 5s ease-in-out infinite;
+}
+
+/* Primary Buttons */
+.btn-sage {
+  background: var(--sage-accent);
+  color: #ffffff;
+  border-radius: var(--radius-control);
+  font-weight: 700;
+  transition: background 0.16s ease;
+}
+.btn-sage:hover {
+  background: var(--sage-accent-hover);
+}
+
+.btn-violet {
+  background: var(--violet);
+  color: #06040c;
+  border-radius: var(--radius-control);
+  font-weight: 800;
+  transition: filter 0.16s ease;
+}
+.btn-violet:hover {
+  filter: brightness(1.05);
+}
+
+/* Pastel Icon Tints */
+.tint-violet { background: var(--tint-violet); }
+.tint-mint { background: var(--tint-mint); }
+.tint-sky { background: var(--tint-sky); }
+
+/* Accessibility & Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .qubi-float,
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.reduced-motion .qubi-float,
+.reduced-motion * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Focus rings for keyboard navigation */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2.5px solid #a855f7;
+  outline-offset: 2px;
+}
+
+/* Study-pack / print surfaces */
+.no-print { display: initial; }
+.print-only { display: none; }
+.paper-page { break-inside: auto; }
+.answer-key-page { break-before: page; }
+.print-page { break-inside: avoid; }
+.print-block { display: none; }
+.lesson-book-article { break-before: page; break-inside: auto; }
+.lesson-book-article:first-of-type { break-before: auto; }
+.worksheet-line {
+  display: block;
+  border-bottom: 1px solid rgba(30, 42, 38, 0.28);
+  height: 1.75rem;
+}
+
+@media print {
+  :root,
+  [data-theme='dark'] {
+    --sage-bg-1: #ffffff;
+    --sage-bg-2: #ffffff;
+    --sage-card: #ffffff;
+    --sage-card-alt: #f4f4f4;
+    --sage-border: #d4d4d4;
+    --sage-text: #111111;
+    --sage-muted: #333333;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 11pt;
+  }
+
+  aside,
+  header,
+  nav,
+  .no-print,
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .sage-card {
+    background: #ffffff !important;
+    border: 1px solid #d4d4d4 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    break-inside: avoid;
+  }
+
+  .print-only { display: block !important; }
+    .print-block { display: block !important; }
+    .no-print { display: none !important; }
+  a { color: #111111 !important; text-decoration: none; }
+  p, li, h1, h2, h3, h4 { orphans: 3; widows: 3; }
+  .answer-key-page { break-before: page; }
+  @page { margin: 18mm; }
+}

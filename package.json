@@ -1,0 +1,47 @@
+{
+  "name": "cute-qubit",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "server": "node --use-system-ca server/index.js",
+    "dev:server": "node --use-system-ca --watch server/index.js",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:e2e": "node -e \"require('fs').rmSync('.playwright-data/e2e.db',{force:true,recursive:true})\" && playwright test",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/public-sans": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "framer-motion": "^12.12.1",
+    "gsap": "^3.13.0",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "rss-parser": "^3.13.0",
+    "three": "^0.176.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/vite": "^4.1.6",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@types/three": "^0.176.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "supertest": "^7.1.1",
+    "tailwindcss": "^4.1.6",
+    "typescript": "~5.8.3",
+    "vite": "7.3.8",
+    "vitest": "^3.1.3"
+  }
+}

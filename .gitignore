@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+*.local
+*.tsbuildinfo
+# Local runtime data / SQLite databases
+server/data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+.vercel/
+
+# Playwright
+.playwright-data/
+playwright-report/
+test-results/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Vite / Vitest / IDE
+.vite/
+.DS_Store
+Thumbs.db
+*.log
